@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { StationActions } from "@/components/StationActions";
 import { STATIONS } from "@/data/stations";
 import { getApprovedReviews, getStation } from "@/lib/stations";
-import { RATING_KEYS, RATING_LABELS } from "@/lib/types";
+import { RATING_KEYS, RATING_LABELS, type ApprovedReview } from "@/lib/types";
 
 export function generateStaticParams() {
   return STATIONS.map((station) => ({ slug: station.slug }));
@@ -27,18 +27,96 @@ export async function generateMetadata({
   };
 }
 
+function TagList({
+  label,
+  items,
+  tone,
+}: {
+  label: string;
+  items: string[];
+  tone: "sage" | "amber";
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-olive">{label}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {items.map((item) => (
+          <span
+            key={item}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              tone === "sage"
+                ? "bg-olive/10 text-olive"
+                : "bg-amber-soft text-amber"
+            }`}
+          >
+            {item}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReviewCard({ review }: { review: ApprovedReview }) {
+  return (
+    <article className="guide-card space-y-3 p-5 text-sm">
+      <p className="font-medium text-navy">
+        {review.lived ? `Lived ${review.lived}` : "Family review"}
+        {review.yearsStationed ? ` · ${review.yearsStationed}` : ""}
+      </p>
+      {review.familyStage.length > 0 ? (
+        <p className="text-olive">{review.familyStage.join(" · ")}</p>
+      ) : null}
+      {review.wouldChooseAgain ? (
+        <p className="rounded-xl bg-amber-soft px-3 py-2 font-medium text-navy">
+          Would pick again: {review.wouldChooseAgain}
+        </p>
+      ) : null}
+      <TagList label="Stood out" items={review.highlights} tone="sage" />
+      <TagList label="Watch-outs" items={review.watchouts} tone="amber" />
+      <TagList label="Best fit for" items={review.bestFor} tone="sage" />
+      {review.incomingTip ? (
+        <p>
+          <strong>Incoming-family tip:</strong> {review.incomingTip}
+        </p>
+      ) : null}
+      {review.wishKnew ? (
+        <p>
+          <strong>Wish we knew:</strong> {review.wishKnew}
+        </p>
+      ) : null}
+      {review.notes ? <p className="text-olive">{review.notes}</p> : null}
+      {review.pros ? (
+        <p>
+          <strong>Pros:</strong> {review.pros}
+        </p>
+      ) : null}
+      {review.cons ? (
+        <p>
+          <strong>Cons:</strong> {review.cons}
+        </p>
+      ) : null}
+      {review.kidsNotes ? <p className="text-olive">{review.kidsNotes}</p> : null}
+    </article>
+  );
+}
+
 async function StationProfile({ slug }: { slug: string }) {
   const station = await getStation(slug);
   if (!station) notFound();
   const reviews = await getApprovedReviews(slug);
+  const pickAgain = reviews
+    .map((review) => review.wouldChooseAgain)
+    .filter((value): value is string => Boolean(value));
 
   return (
     <article className="space-y-6">
       <header className="space-y-2">
-        <p className="text-sm font-semibold uppercase tracking-wide text-olive">
+        <p className="text-sm font-semibold uppercase tracking-wide text-amber">
           {station.region}
         </p>
-        <h1 className="text-3xl font-semibold text-navy">{station.name}</h1>
+        <h1 className="font-serif text-4xl text-navy">{station.name}</h1>
         <p className="text-olive">{station.locationLabel}</p>
         {station.aliases.length > 0 ? (
           <p className="text-sm text-olive">
@@ -49,9 +127,9 @@ async function StationProfile({ slug }: { slug: string }) {
 
       <StationActions slug={station.slug} />
 
-      <section className="rounded-2xl border border-sand bg-card p-4">
-        <h2 className="text-lg font-semibold text-navy">Installation facts</h2>
-        <dl className="mt-3 space-y-3 text-sm">
+      <section className="guide-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Installation facts</h2>
+        <dl className="mt-4 space-y-4 text-sm leading-6">
           <div>
             <dt className="font-medium text-olive">Major commands / units</dt>
             <dd>{station.majorUnits.join(", ")}</dd>
@@ -85,8 +163,8 @@ async function StationProfile({ slug }: { slug: string }) {
         </dl>
       </section>
 
-      <section className="rounded-2xl border border-sand bg-card p-4">
-        <h2 className="text-lg font-semibold text-navy">Family ratings</h2>
+      <section className="guide-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Family ratings</h2>
         {station.reviewCount === 0 ? (
           <p className="mt-2 text-sm text-olive">
             No family reviews yet — be the first to rate this post.
@@ -97,11 +175,24 @@ async function StationProfile({ slug }: { slug: string }) {
             {station.reviewCount === 1 ? "" : "s"}.
           </p>
         )}
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {pickAgain.length > 0 ? (
+          <p className="mt-3 rounded-xl bg-amber-soft px-3 py-2 text-sm text-navy">
+            Would pick again:{" "}
+            {Object.entries(
+              pickAgain.reduce<Record<string, number>>((counts, value) => {
+                counts[value] = (counts[value] ?? 0) + 1;
+                return counts;
+              }, {}),
+            )
+              .map(([label, count]) => `${label} (${count})`)
+              .join(" · ")}
+          </p>
+        ) : null}
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {RATING_KEYS.map((key) => (
             <li
               key={key}
-              className="flex items-center justify-between rounded-xl bg-background px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded-xl bg-background px-3 py-3 text-sm"
             >
               <span>{RATING_LABELS[key]}</span>
               <span className="font-semibold text-navy">
@@ -115,9 +206,9 @@ async function StationProfile({ slug }: { slug: string }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-navy">Approved family reviews</h2>
+        <h2 className="font-serif text-2xl text-navy">Approved family reviews</h2>
         {reviews.length === 0 ? (
-          <p className="rounded-xl border border-sand bg-card p-4 text-sm text-olive">
+          <p className="guide-card p-5 text-sm text-olive">
             No approved reviews yet.{" "}
             <Link href={`/submit?station=${station.slug}`} className="underline">
               Share a firsthand review
@@ -125,26 +216,7 @@ async function StationProfile({ slug }: { slug: string }) {
             .
           </p>
         ) : (
-          reviews.map((review) => (
-            <article
-              key={review.id}
-              className="rounded-2xl border border-sand bg-card p-4 text-sm"
-            >
-              <p className="font-medium text-navy">
-                Lived {review.lived || "unspecified"}
-                {review.yearsStationed ? ` · ${review.yearsStationed}` : ""}
-              </p>
-              <p className="mt-2">
-                <strong>Pros:</strong> {review.pros}
-              </p>
-              <p className="mt-1">
-                <strong>Cons:</strong> {review.cons}
-              </p>
-              {review.kidsNotes ? (
-                <p className="mt-1 text-olive">{review.kidsNotes}</p>
-              ) : null}
-            </article>
-          ))
+          reviews.map((review) => <ReviewCard key={review.id} review={review} />)
         )}
       </section>
     </article>
@@ -160,7 +232,7 @@ export default async function StationPage({
   if (!STATIONS.some((station) => station.slug === slug)) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <Suspense fallback={<p className="text-olive">Loading station profile…</p>}>
         <StationProfile slug={slug} />
       </Suspense>

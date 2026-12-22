@@ -7,20 +7,23 @@ export const RATING_KEYS = [
   "childcare",
   "spouseJobs",
   "efmp",
+  "community",
 ] as const;
 
 export type RatingKey = (typeof RATING_KEYS)[number];
 
 export const RATING_LABELS: Record<RatingKey, string> = {
   schools: "Schools",
-  bahCol: "BAH vs. COL",
-  housing: "Housing",
-  childcare: "Childcare",
-  spouseJobs: "Spouse Jobs",
-  efmp: "EFMP Fit",
+  bahCol: "BAH vs. Cost of Living",
+  housing: "Housing Quality",
+  childcare: "Childcare & CDC",
+  spouseJobs: "Spouse Job Market",
+  efmp: "EFMP & Medical Care",
+  community: "Community & Family Vibe",
 };
 
 export type RatingAverages = Record<RatingKey, number | null>;
+export type NullableRatings = Record<RatingKey, number | null>;
 
 export type StationRecord = StationSeed & {
   reviewCount: number;
@@ -31,12 +34,21 @@ export type StationRecord = StationSeed & {
 export type ApprovedReview = {
   id: number;
   stationSlug: string;
-  ratings: Record<RatingKey, number>;
+  ratings: NullableRatings;
   lived: string;
   kidsNotes: string;
   pros: string;
   cons: string;
   yearsStationed: string | null;
+  familyStage: string[];
+  highlights: string[];
+  watchouts: string[];
+  bestFor: string[];
+  wouldChooseAgain: string | null;
+  communityRating: number | null;
+  incomingTip: string;
+  wishKnew: string;
+  notes: string;
   createdAt: string;
 };
 

@@ -47,7 +47,7 @@ export function CompareClient({ stations }: { stations: StationRecord[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-sand bg-card p-4">
+      <div className="guide-card p-5">
         <label className="block text-sm font-medium text-navy">
           Add a station
           <select
@@ -74,11 +74,11 @@ export function CompareClient({ stations }: { stations: StationRecord[] }) {
       </div>
 
       {selected.length < 2 ? (
-        <p className="rounded-xl border border-sand bg-card p-4 text-navy">
+        <p className="guide-card p-5 text-navy">
           Add at least two stations to see a side-by-side comparison.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-sand bg-card">
+        <div className="guide-card overflow-x-auto">
           <table className="min-w-[640px] w-full text-left text-sm">
             <thead>
               <tr className="border-b border-sand">

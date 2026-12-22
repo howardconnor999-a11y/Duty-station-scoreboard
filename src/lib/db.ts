@@ -83,6 +83,7 @@ export async function ensureSchema(): Promise<boolean> {
           avg_childcare NUMERIC,
           avg_spouse_jobs NUMERIC,
           avg_efmp NUMERIC,
+          avg_community NUMERIC,
           avg_overall NUMERIC,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
@@ -93,6 +94,12 @@ export async function ensureSchema(): Promise<boolean> {
           status TEXT NOT NULL DEFAULT 'pending',
           station_slug TEXT,
           payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+          family_stage TEXT[] NOT NULL DEFAULT '{}',
+          highlights TEXT[] NOT NULL DEFAULT '{}',
+          watchouts TEXT[] NOT NULL DEFAULT '{}',
+          best_for TEXT[] NOT NULL DEFAULT '{}',
+          would_choose_again TEXT,
+          community_rating INTEGER,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           reviewed_at TIMESTAMPTZ
         );
@@ -144,6 +151,16 @@ export async function ensureSchema(): Promise<boolean> {
           stack TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+      `);
+
+      await db.query(`
+        ALTER TABLE entries ADD COLUMN IF NOT EXISTS avg_community NUMERIC;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS family_stage TEXT[] DEFAULT '{}';
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS highlights TEXT[] DEFAULT '{}';
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS watchouts TEXT[] DEFAULT '{}';
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS best_for TEXT[] DEFAULT '{}';
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS would_choose_again TEXT;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS community_rating INTEGER;
       `);
 
       for (const station of STATIONS) {

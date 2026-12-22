@@ -16,9 +16,9 @@ async function CompareBoard() {
 
 export default function ComparePage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-5">
-      <h1 className="text-3xl font-semibold text-navy">Wish-list comparison</h1>
-      <p className="mt-2 mb-5 text-sm text-olive">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6">
+      <h1 className="font-serif text-4xl text-navy">Wish-list comparison</h1>
+      <p className="mt-2 mb-5 text-sm leading-6 text-olive">
         Line up schools, units, medical support, and family ratings before the
         next PCS conversation.
       </p>

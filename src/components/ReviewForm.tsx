@@ -1,18 +1,57 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import {
+  BEST_FOR_OPTIONS,
+  FAMILY_STAGES,
+  HIGHLIGHT_OPTIONS,
+  LIVED_OPTIONS,
+  WATCHOUT_OPTIONS,
+  WOULD_CHOOSE_OPTIONS,
+} from "@/lib/review-options";
 import { RATING_KEYS, RATING_LABELS, type RatingKey } from "@/lib/types";
 
 type StationOption = { slug: string; name: string };
 
-const emptyRatings = (): Record<RatingKey, string> => ({
-  schools: "",
-  bahCol: "",
-  housing: "",
-  childcare: "",
-  spouseJobs: "",
-  efmp: "",
+const emptyRatings = (): Record<RatingKey, number | null> => ({
+  schools: null,
+  bahCol: null,
+  housing: null,
+  childcare: null,
+  spouseJobs: null,
+  efmp: null,
+  community: null,
 });
+
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-h-11 rounded-full px-4 py-2 text-sm font-medium ${
+        selected
+          ? "bg-olive text-white"
+          : "border border-sand bg-white text-navy"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function toggleValue(list: string[], value: string): string[] {
+  return list.includes(value)
+    ? list.filter((item) => item !== value)
+    : [...list, value];
+}
 
 export function ReviewForm({
   stations,
@@ -22,25 +61,29 @@ export function ReviewForm({
   initialSlug?: string;
 }) {
   const [mode, setMode] = useState<"review" | "suggestion">("review");
+  const [step, setStep] = useState(1);
   const [stationSlug, setStationSlug] = useState(initialSlug ?? "");
   const [suggestedName, setSuggestedName] = useState("");
   const [ratings, setRatings] = useState(emptyRatings);
-  const [lived, setLived] = useState("off-post");
-  const [kidsNotes, setKidsNotes] = useState("");
-  const [pros, setPros] = useState("");
-  const [cons, setCons] = useState("");
+  const [lived, setLived] = useState<string | null>(null);
+  const [familyStage, setFamilyStage] = useState<string[]>([]);
+  const [highlights, setHighlights] = useState<string[]>([]);
+  const [watchouts, setWatchouts] = useState<string[]>([]);
+  const [bestFor, setBestFor] = useState<string[]>([]);
+  const [wouldChooseAgain, setWouldChooseAgain] = useState<string | null>(null);
   const [yearsStationed, setYearsStationed] = useState("");
+  const [incomingTip, setIncomingTip] = useState("");
+  const [wishKnew, setWishKnew] = useState("");
+  const [notes, setNotes] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
   const [message, setMessage] = useState("");
 
-  const canSubmit = useMemo(() => {
-    if (mode === "suggestion") return suggestedName.trim().length > 2;
-    return Boolean(stationSlug) && RATING_KEYS.every((key) => ratings[key]);
-  }, [mode, ratings, stationSlug, suggestedName]);
+  const canContinue = mode === "suggestion" ? suggestedName.trim().length > 2 : Boolean(stationSlug);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  const progressLabel = useMemo(() => `Step ${step} of 4`, [step]);
+
+  async function submitReview() {
     setStatus("saving");
     setMessage("");
     try {
@@ -51,17 +94,17 @@ export function ReviewForm({
           type: mode === "suggestion" ? "station_suggestion" : "review",
           stationSlug: mode === "review" ? stationSlug : null,
           suggestedName,
-          ratings:
-            mode === "review"
-              ? Object.fromEntries(
-                  RATING_KEYS.map((key) => [key, Number(ratings[key])]),
-                )
-              : undefined,
+          ratings: mode === "review" ? ratings : undefined,
           lived,
-          kidsNotes,
-          pros,
-          cons,
+          familyStage,
+          highlights,
+          watchouts,
+          bestFor,
+          wouldChooseAgain,
           yearsStationed,
+          incomingTip,
+          wishKnew,
+          notes,
           company_website: honeypot,
         }),
       });
@@ -79,14 +122,21 @@ export function ReviewForm({
     }
   }
 
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (mode === "suggestion" || step === 4) {
+      void submitReview();
+    }
+  }
+
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div className="flex gap-2">
+    <form onSubmit={onSubmit} className="space-y-5">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setMode("review")}
-          className={`rounded-full px-3 py-2 text-sm ${
-            mode === "review" ? "bg-navy text-white" : "border border-sand"
+          className={`min-h-11 rounded-full px-4 py-2 text-sm ${
+            mode === "review" ? "bg-navy text-white" : "border border-sand bg-white"
           }`}
         >
           Review a station
@@ -94,127 +144,369 @@ export function ReviewForm({
         <button
           type="button"
           onClick={() => setMode("suggestion")}
-          className={`rounded-full px-3 py-2 text-sm ${
-            mode === "suggestion" ? "bg-navy text-white" : "border border-sand"
+          className={`min-h-11 rounded-full px-4 py-2 text-sm ${
+            mode === "suggestion" ? "bg-navy text-white" : "border border-sand bg-white"
           }`}
         >
           Suggest a station
         </button>
       </div>
 
-      {mode === "review" ? (
-        <label className="block text-sm font-medium text-navy">
-          Duty station
-          <select
-            required
-            value={stationSlug}
-            onChange={(event) => setStationSlug(event.target.value)}
-            className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
+      {mode === "suggestion" ? (
+        <div className="guide-card space-y-4 p-5">
+          <label className="block text-sm font-medium text-navy">
+            Station name
+            <input
+              required
+              value={suggestedName}
+              onChange={(event) => setSuggestedName(event.target.value)}
+              className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
+            />
+          </label>
+          <label className="block text-sm font-medium text-navy">
+            Why should we add it? (optional)
+            <textarea
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={!canContinue || status === "saving"}
+            className="min-h-12 w-full rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
           >
-            <option value="">Select a station</option>
-            {stations.map((station) => (
-              <option key={station.slug} value={station.slug}>
-                {station.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            {status === "saving" ? "Sending…" : "Submit suggestion"}
+          </button>
+        </div>
       ) : (
-        <label className="block text-sm font-medium text-navy">
-          Station name
-          <input
-            required
-            value={suggestedName}
-            onChange={(event) => setSuggestedName(event.target.value)}
-            className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
-          />
-        </label>
-      )}
+        <>
+          <div className="guide-card p-4">
+            <div className="flex flex-col gap-1 text-sm text-olive sm:flex-row sm:items-center sm:justify-between">
+              <span>{progressLabel}</span>
+              <span>About 5 minutes · skip anything you want</span>
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className={`h-2 rounded-full ${item <= step ? "bg-olive" : "bg-sand"}`}
+                />
+              ))}
+            </div>
+          </div>
 
-      {mode === "review" ? (
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-navy">
-            Rate each category from 1 to 5
-          </legend>
-          {RATING_KEYS.map((key) => (
-            <label key={key} className="flex items-center justify-between gap-3 text-sm">
-              <span>{RATING_LABELS[key]}</span>
-              <select
-                required
-                value={ratings[key]}
-                onChange={(event) =>
-                  setRatings((current) => ({ ...current, [key]: event.target.value }))
-                }
-                className="min-h-11 rounded-lg border border-sand bg-white px-2"
+          {step === 1 ? (
+            <section className="guide-card space-y-5 p-5">
+              <div>
+                <h2 className="font-serif text-2xl text-navy">Basics</h2>
+                <p className="mt-1 text-sm text-olive">
+                  Tell us which post this is about. Everything else on this step is optional.
+                </p>
+              </div>
+              <label className="block text-sm font-medium text-navy">
+                Duty station
+                <select
+                  required
+                  value={stationSlug}
+                  onChange={(event) => setStationSlug(event.target.value)}
+                  className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
+                >
+                  <option value="">Select a station</option>
+                  {stations.map((station) => (
+                    <option key={station.slug} value={station.slug}>
+                      {station.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-navy">
+                Years stationed (optional)
+                <input
+                  value={yearsStationed}
+                  onChange={(event) => setYearsStationed(event.target.value)}
+                  className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
+                />
+              </label>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">Where did you live?</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {LIVED_OPTIONS.map((option) => (
+                    <Chip
+                      key={option.value}
+                      selected={lived === option.value}
+                      onClick={() =>
+                        setLived((current) =>
+                          current === option.value ? null : option.value,
+                        )
+                      }
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setLived(null)}
+                >
+                  Skip
+                </button>
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">Family stage</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {FAMILY_STAGES.map((stage) => (
+                    <Chip
+                      key={stage}
+                      selected={familyStage.includes(stage)}
+                      onClick={() => setFamilyStage((current) => toggleValue(current, stage))}
+                    >
+                      {stage}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setFamilyStage([])}
+                >
+                  Skip
+                </button>
+              </fieldset>
+            </section>
+          ) : null}
+
+          {step === 2 ? (
+            <section className="guide-card space-y-5 p-5">
+              <div>
+                <h2 className="font-serif text-2xl text-navy">Quick ratings</h2>
+                <p className="mt-1 text-sm text-olive">
+                  Tap 1 to 5, or skip any category you would rather not rate.
+                </p>
+              </div>
+              {RATING_KEYS.map((key) => (
+                <fieldset key={key} className="space-y-2">
+                  <legend className="text-sm font-medium text-navy">
+                    {RATING_LABELS[key]}
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() =>
+                          setRatings((current) => ({ ...current, [key]: value }))
+                        }
+                        className={`min-h-11 min-w-11 rounded-xl text-sm font-semibold ${
+                          ratings[key] === value
+                            ? "bg-olive text-white"
+                            : "border border-sand bg-white text-navy"
+                        }`}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRatings((current) => ({ ...current, [key]: null }))
+                      }
+                      className="min-h-11 rounded-xl px-3 text-sm text-olive underline"
+                    >
+                      Skip
+                    </button>
+                  </div>
+                </fieldset>
+              ))}
+            </section>
+          ) : null}
+
+          {step === 3 ? (
+            <section className="guide-card space-y-5 p-5">
+              <div>
+                <h2 className="font-serif text-2xl text-navy">Quick impressions</h2>
+                <p className="mt-1 text-sm text-olive">
+                  Tap any chips that fit. Each group is optional.
+                </p>
+              </div>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">What stood out most?</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {HIGHLIGHT_OPTIONS.map((item) => (
+                    <Chip
+                      key={item}
+                      selected={highlights.includes(item)}
+                      onClick={() => setHighlights((current) => toggleValue(current, item))}
+                    >
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setHighlights([])}
+                >
+                  Skip
+                </button>
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">Biggest watch-outs?</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {WATCHOUT_OPTIONS.map((item) => (
+                    <Chip
+                      key={item}
+                      selected={watchouts.includes(item)}
+                      onClick={() => setWatchouts((current) => toggleValue(current, item))}
+                    >
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setWatchouts([])}
+                >
+                  Skip
+                </button>
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">Best fit for</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {BEST_FOR_OPTIONS.map((item) => (
+                    <Chip
+                      key={item}
+                      selected={bestFor.includes(item)}
+                      onClick={() => setBestFor((current) => toggleValue(current, item))}
+                    >
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setBestFor([])}
+                >
+                  Skip
+                </button>
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">
+                  Would you pick this post again?
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {WOULD_CHOOSE_OPTIONS.map((item) => (
+                    <Chip
+                      key={item}
+                      selected={wouldChooseAgain === item}
+                      onClick={() =>
+                        setWouldChooseAgain((current) => (current === item ? null : item))
+                      }
+                    >
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setWouldChooseAgain(null)}
+                >
+                  Skip
+                </button>
+              </fieldset>
+            </section>
+          ) : null}
+
+          {step === 4 ? (
+            <section className="guide-card space-y-4 p-5">
+              <div>
+                <h2 className="font-serif text-2xl text-navy">Optional written notes</h2>
+                <p className="mt-1 text-sm text-olive">
+                  A sentence or two is plenty. You can submit without writing anything.
+                </p>
+              </div>
+              <label className="block text-sm font-medium text-navy">
+                Best tip for an incoming family
+                <textarea
+                  value={incomingTip}
+                  onChange={(event) => setIncomingTip(event.target.value)}
+                  className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
+                />
+              </label>
+              <label className="block text-sm font-medium text-navy">
+                One thing you wish you knew before PCSing here
+                <textarea
+                  value={wishKnew}
+                  onChange={(event) => setWishKnew(event.target.value)}
+                  className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
+                />
+              </label>
+              <label className="block text-sm font-medium text-navy">
+                Anything else? (optional)
+                <textarea
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
+                />
+              </label>
+            </section>
+          ) : null}
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={() => setStep((current) => current - 1)}
+                className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy"
               >
-                <option value="">Select</option>
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
-
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-navy">Where did you live?</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="lived"
-            checked={lived === "on-post"}
-            onChange={() => setLived("on-post")}
-          />
-          On post
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="lived"
-            checked={lived === "off-post"}
-            onChange={() => setLived("off-post")}
-          />
-          Off post
-        </label>
-      </fieldset>
-
-      <label className="block text-sm font-medium text-navy">
-        Kids / school-age notes
-        <textarea
-          value={kidsNotes}
-          onChange={(event) => setKidsNotes(event.target.value)}
-          className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
-        />
-      </label>
-      <label className="block text-sm font-medium text-navy">
-        Pros
-        <textarea
-          required={mode === "review"}
-          value={pros}
-          onChange={(event) => setPros(event.target.value)}
-          className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
-        />
-      </label>
-      <label className="block text-sm font-medium text-navy">
-        Cons
-        <textarea
-          required={mode === "review"}
-          value={cons}
-          onChange={(event) => setCons(event.target.value)}
-          className="mt-2 min-h-24 w-full rounded-xl border border-sand bg-white px-3 py-2"
-        />
-      </label>
-      <label className="block text-sm font-medium text-navy">
-        Years stationed (optional)
-        <input
-          value={yearsStationed}
-          onChange={(event) => setYearsStationed(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
-        />
-      </label>
+                Back
+              </button>
+            ) : null}
+            {step < 4 ? (
+              <>
+                <button
+                  type="button"
+                  disabled={!canContinue}
+                  onClick={() => setStep((current) => current + 1)}
+                  className="min-h-12 flex-1 rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
+                >
+                  Continue
+                </button>
+                <button
+                  type="button"
+                  disabled={!canContinue}
+                  onClick={() => setStep((current) => current + 1)}
+                  className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy disabled:opacity-50"
+                >
+                  Skip this step
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="submit"
+                  disabled={!canContinue || status === "saving"}
+                  className="min-h-12 flex-1 rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
+                >
+                  {status === "saving" ? "Sending…" : "Submit for review"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canContinue || status === "saving"}
+                  onClick={() => void submitReview()}
+                  className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy disabled:opacity-50"
+                >
+                  Skip and submit
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="hidden" aria-hidden="true">
         <label>
@@ -228,13 +520,6 @@ export function ReviewForm({
         </label>
       </div>
 
-      <button
-        type="submit"
-        disabled={!canSubmit || status === "saving"}
-        className="min-h-12 w-full rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
-      >
-        {status === "saving" ? "Sending…" : "Submit for review"}
-      </button>
       {message ? (
         <p className={status === "error" ? "text-red-800" : "text-olive"} role="status">
           {message}

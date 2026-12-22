@@ -11,7 +11,8 @@ export async function GET(request: Request) {
   try {
     await ensureSchema();
     const submissions = await query(
-      `SELECT id, type, status, station_slug, payload, created_at
+      `SELECT id, type, status, station_slug, payload, family_stage, highlights,
+              watchouts, best_for, would_choose_again, community_rating, created_at
        FROM submissions
        WHERE status = 'pending'
        ORDER BY created_at ASC`,

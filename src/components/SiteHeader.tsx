@@ -2,13 +2,13 @@ import Link from "next/link";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-sand bg-card">
+    <header className="border-b border-sand bg-card/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <Link href="/" className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-olive">
             Military family PCS guide
           </div>
-          <div className="text-lg font-semibold text-navy">
+          <div className="font-serif text-xl text-navy">
             Duty Station Scoreboard
           </div>
         </Link>

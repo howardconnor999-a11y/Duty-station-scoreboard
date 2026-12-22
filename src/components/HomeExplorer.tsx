@@ -60,24 +60,24 @@ export function HomeExplorer({ stations }: { stations: StationRecord[] }) {
   }, [filtered.length, query]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <label className="block">
         <span className="sr-only">Search duty stations</span>
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search posts, units, or school districts"
-          className="min-h-12 w-full rounded-xl border border-sand bg-white px-4 text-base text-navy outline-none ring-navy focus:ring-2"
+          className="min-h-12 w-full rounded-2xl border border-sand bg-white px-4 text-base text-navy outline-none ring-olive focus:ring-2"
         />
       </label>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="flex flex-wrap gap-2">
         {REGIONS.map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setRegion(item)}
-            className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium ${
+            className={`min-h-11 rounded-full px-4 py-2 text-sm font-medium ${
               region === item
                 ? "bg-navy text-white"
                 : "border border-sand bg-card text-navy"
@@ -97,7 +97,7 @@ export function HomeExplorer({ stations }: { stations: StationRecord[] }) {
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
-            className="rounded-lg border border-sand bg-white px-2 py-2"
+            className="min-h-11 rounded-xl border border-sand bg-white px-3 py-2"
           >
             {SORTS.map((item) => (
               <option key={item.key} value={item.key}>
@@ -109,40 +109,37 @@ export function HomeExplorer({ stations }: { stations: StationRecord[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="rounded-xl border border-sand bg-card p-4 text-navy">
+        <p className="guide-card p-5 text-navy">
           No matching duty stations. Try a unit, state, or former post name.
         </p>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid gap-4">
           {filtered.map((station) => {
             const selected = has(station.slug);
             const atCap = slugs.length >= 4 && !selected;
             return (
-              <li
-                key={station.slug}
-                className="rounded-2xl border border-sand bg-card p-4 shadow-sm"
-              >
+              <li key={station.slug} className="guide-card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <Link
                       href={`/stations/${station.slug}`}
-                      className="text-lg font-semibold text-navy hover:underline"
+                      className="font-serif text-2xl text-navy hover:underline"
                     >
                       {station.name}
                     </Link>
-                    <p className="text-sm text-olive">{station.locationLabel}</p>
+                    <p className="mt-1 text-sm text-olive">{station.locationLabel}</p>
                   </div>
-                  <span className="rounded-full bg-sand px-2 py-1 text-xs font-semibold uppercase tracking-wide text-navy">
+                  <span className="rounded-full bg-amber-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber">
                     {station.conus ? "CONUS" : "OCONUS"}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-navy">
+                <p className="mt-3 text-sm leading-6 text-navy">
                   {station.majorUnits.slice(0, 2).join(" · ")}
                 </p>
-                <p className="mt-1 text-sm text-olive">
+                <p className="mt-1 text-sm leading-6 text-olive">
                   Schools: {station.schoolDistricts.slice(0, 2).join(" · ")}
                 </p>
-                <p className="mt-2 text-sm font-medium text-navy">
+                <p className="mt-3 text-sm font-medium text-navy">
                   {station.reviewCount === 0
                     ? "Awaiting first family reviews"
                     : `${station.reviewCount} family review${
@@ -153,10 +150,10 @@ export function HomeExplorer({ stations }: { stations: StationRecord[] }) {
                   type="button"
                   disabled={atCap}
                   onClick={() => toggle(station.slug)}
-                  className={`mt-3 min-h-11 w-full rounded-xl px-4 text-sm font-semibold ${
+                  className={`mt-4 min-h-12 w-full rounded-xl px-4 text-sm font-semibold ${
                     selected
-                      ? "bg-olive text-white"
-                      : "border border-navy text-navy disabled:opacity-50"
+                      ? "bg-amber text-white"
+                      : "border border-olive text-olive disabled:opacity-50"
                   }`}
                 >
                   {selected ? "On Wish List" : "+ Add to Wish List"}

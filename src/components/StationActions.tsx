@@ -15,14 +15,14 @@ export function StationActions({ slug }: { slug: string }) {
         disabled={atCap}
         onClick={() => toggle(slug)}
         className={`min-h-12 flex-1 rounded-xl px-4 font-semibold ${
-          selected ? "bg-olive text-white" : "bg-navy text-white disabled:opacity-50"
+          selected ? "bg-amber text-white" : "bg-olive text-white disabled:opacity-50"
         }`}
       >
         {selected ? "On Wish List" : "+ Add to Wish List"}
       </button>
       <Link
         href={`/submit?station=${slug}`}
-        className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl border border-navy px-4 font-semibold text-navy"
+        className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl border border-olive px-4 font-semibold text-olive"
       >
         Submit a Review for This Post
       </Link>

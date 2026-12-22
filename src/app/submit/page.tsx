@@ -29,11 +29,12 @@ export default function SubmitPage({
   searchParams: Promise<{ station?: string }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-5">
-      <h1 className="text-3xl font-semibold text-navy">Submit a review</h1>
-      <p className="mt-2 mb-5 text-sm text-olive">
-        Firsthand notes from military families only. Submissions stay pending
-        until an editor approves them.
+    <main className="mx-auto w-full max-w-xl px-4 py-6">
+      <h1 className="font-serif text-4xl text-navy">Share a 5-minute review</h1>
+      <p className="mt-2 mb-5 text-sm leading-6 text-olive">
+        Structured, skippable prompts for military families. Nothing is required
+        except the duty station. Submissions stay pending until an editor
+        approves them.
       </p>
       <Suspense fallback={<p className="text-olive">Loading form…</p>}>
         <SubmitForm searchParams={searchParams} />
