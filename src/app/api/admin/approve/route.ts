@@ -40,6 +40,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Submission not found" }, { status: 404 });
     }
 
+    await query(
+      `UPDATE reviews
+       SET status = $2, reviewed_at = NOW()
+       WHERE submission_id = $1`,
+      [body.id, status],
+    );
+
     if (body.action === "approve" && submission.type === "review" && submission.station_slug) {
       await recomputeStationAggregates(submission.station_slug);
     }

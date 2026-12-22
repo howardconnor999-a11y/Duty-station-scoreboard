@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LivingAround } from "@/components/LivingAround";
 import { StationActions } from "@/components/StationActions";
 import { STATIONS } from "@/data/stations";
 import { getApprovedReviews, getStation } from "@/lib/stations";
@@ -126,6 +127,12 @@ async function StationProfile({ slug }: { slug: string }) {
       </header>
 
       <StationActions slug={station.slug} />
+      <Link
+        href={`/submit?station=${station.slug}`}
+        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber px-4 text-sm font-semibold text-white"
+      >
+        Add local picks for {station.name}
+      </Link>
 
       <section className="guide-card p-5">
         <h2 className="font-serif text-2xl text-navy">Installation facts</h2>
@@ -204,6 +211,8 @@ async function StationProfile({ slug }: { slug: string }) {
           ))}
         </ul>
       </section>
+
+      <LivingAround station={station} reviews={reviews} />
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl text-navy">Approved family reviews</h2>

@@ -15,10 +15,11 @@ async function SubmitForm({
   searchParams: Promise<{ station?: string }>;
 }) {
   const { station } = await searchParams;
+  const initialSlug = STATIONS.some((item) => item.slug === station) ? station : undefined;
   return (
     <ReviewForm
       stations={STATIONS.map((item) => ({ slug: item.slug, name: item.name }))}
-      initialSlug={station}
+      initialSlug={initialSlug}
     />
   );
 }

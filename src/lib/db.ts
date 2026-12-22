@@ -100,6 +100,22 @@ export async function ensureSchema(): Promise<boolean> {
           best_for TEXT[] NOT NULL DEFAULT '{}',
           would_choose_again TEXT,
           community_rating INTEGER,
+          living_preference TEXT,
+          off_post_tags JSONB,
+          local_recommendations JSONB,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          reviewed_at TIMESTAMPTZ
+        );
+
+        CREATE TABLE IF NOT EXISTS reviews (
+          id SERIAL PRIMARY KEY,
+          submission_id INTEGER,
+          station_slug TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          living_preference TEXT,
+          off_post_tags JSONB,
+          local_recommendations JSONB,
+          payload JSONB NOT NULL DEFAULT '{}'::jsonb,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           reviewed_at TIMESTAMPTZ
         );
@@ -161,6 +177,17 @@ export async function ensureSchema(): Promise<boolean> {
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS best_for TEXT[] DEFAULT '{}';
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS would_choose_again TEXT;
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS community_rating INTEGER;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS living_preference TEXT;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS off_post_tags JSONB;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS local_recommendations JSONB;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS living_preference TEXT;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS off_post_tags JSONB;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS local_recommendations JSONB;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS submission_id INTEGER;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS station_slug TEXT;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS payload JSONB DEFAULT '{}'::jsonb;
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
       `);
 
       for (const station of STATIONS) {

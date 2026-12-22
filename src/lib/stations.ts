@@ -147,6 +147,21 @@ type ReviewRow = {
     incomingTip?: string;
     wishKnew?: string;
     notes?: string;
+    livingPreference?: string | null;
+    offPostTags?: {
+      livingVibe?: string[];
+      groceries?: string[];
+      restaurants?: string[];
+      activities?: string[];
+      essentials?: string[];
+    };
+    localRecommendations?: {
+      neighborhoods?: string;
+      groceries?: string;
+      restaurants?: string;
+      familyActivities?: string;
+      extraTips?: string;
+    };
   };
   family_stage?: string[] | null;
   highlights?: string[] | null;
@@ -154,8 +169,51 @@ type ReviewRow = {
   best_for?: string[] | null;
   would_choose_again?: string | null;
   community_rating?: number | null;
+  living_preference?: string | null;
+  off_post_tags?: {
+    livingVibe?: string[];
+    groceries?: string[];
+    restaurants?: string[];
+    activities?: string[];
+    essentials?: string[];
+  } | null;
+  local_recommendations?: {
+    neighborhoods?: string;
+    groceries?: string;
+    restaurants?: string;
+    familyActivities?: string;
+    extraTips?: string;
+  } | null;
   created_at: Date;
 };
+
+function readOffPostTags(
+  column: ReviewRow["off_post_tags"],
+  payload: ReviewRow["payload"]["offPostTags"],
+) {
+  const source = column ?? payload ?? {};
+  return {
+    livingVibe: asStringArray(source.livingVibe),
+    groceries: asStringArray(source.groceries),
+    restaurants: asStringArray(source.restaurants),
+    activities: asStringArray(source.activities),
+    essentials: asStringArray(source.essentials),
+  };
+}
+
+function readLocalRecommendations(
+  column: ReviewRow["local_recommendations"],
+  payload: ReviewRow["payload"]["localRecommendations"],
+) {
+  const source = column ?? payload ?? {};
+  return {
+    neighborhoods: source.neighborhoods?.trim() ?? "",
+    groceries: source.groceries?.trim() ?? "",
+    restaurants: source.restaurants?.trim() ?? "",
+    familyActivities: source.familyActivities?.trim() ?? "",
+    extraTips: source.extraTips?.trim() ?? "",
+  };
+}
 
 function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
@@ -174,7 +232,8 @@ export async function getApprovedReviews(
   return withDb("getApprovedReviews", [], async () => {
     const rows = await query<ReviewRow>(
       `SELECT id, station_slug, payload, family_stage, highlights, watchouts,
-              best_for, would_choose_again, community_rating, created_at
+              best_for, would_choose_again, community_rating, living_preference,
+              off_post_tags, local_recommendations, created_at
        FROM submissions
        WHERE type = 'review' AND status = 'approved' AND station_slug = $1
        ORDER BY created_at DESC`,
@@ -211,6 +270,12 @@ export async function getApprovedReviews(
         incomingTip: row.payload.incomingTip ?? "",
         wishKnew: row.payload.wishKnew ?? "",
         notes: row.payload.notes ?? "",
+        livingPreference: row.living_preference ?? row.payload.livingPreference ?? null,
+        offPostTags: readOffPostTags(row.off_post_tags, row.payload.offPostTags),
+        localRecommendations: readLocalRecommendations(
+          row.local_recommendations,
+          row.payload.localRecommendations,
+        ),
         createdAt: new Date(row.created_at).toISOString(),
       };
     });

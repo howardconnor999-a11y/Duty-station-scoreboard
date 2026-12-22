@@ -49,6 +49,21 @@ export type ApprovedReview = {
   incomingTip: string;
   wishKnew: string;
   notes: string;
+  livingPreference: string | null;
+  offPostTags: {
+    livingVibe: string[];
+    groceries: string[];
+    restaurants: string[];
+    activities: string[];
+    essentials: string[];
+  };
+  localRecommendations: {
+    neighborhoods: string;
+    groceries: string;
+    restaurants: string;
+    familyActivities: string;
+    extraTips: string;
+  };
   createdAt: string;
 };
 

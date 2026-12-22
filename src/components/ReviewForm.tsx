@@ -6,8 +6,12 @@ import {
   FAMILY_STAGES,
   HIGHLIGHT_OPTIONS,
   LIVED_OPTIONS,
+  LIVING_PREFERENCE_OPTIONS,
+  OFF_POST_TAG_GROUPS,
+  OFF_POST_TAG_LABELS,
   WATCHOUT_OPTIONS,
   WOULD_CHOOSE_OPTIONS,
+  type OffPostTagGroup,
 } from "@/lib/review-options";
 import { RATING_KEYS, RATING_LABELS, type RatingKey } from "@/lib/types";
 
@@ -75,19 +79,34 @@ export function ReviewForm({
   const [incomingTip, setIncomingTip] = useState("");
   const [wishKnew, setWishKnew] = useState("");
   const [notes, setNotes] = useState("");
+  const [livingPreference, setLivingPreference] = useState<string | null>(null);
+  const [offPostTags, setOffPostTags] = useState<Record<OffPostTagGroup, string[]>>({
+    livingVibe: [],
+    groceries: [],
+    restaurants: [],
+    activities: [],
+    essentials: [],
+  });
+  const [localRecommendations, setLocalRecommendations] = useState({
+    neighborhoods: "",
+    groceries: "",
+    restaurants: "",
+    familyActivities: "",
+    extraTips: "",
+  });
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
   const [message, setMessage] = useState("");
 
   const canContinue = mode === "suggestion" ? suggestedName.trim().length > 2 : Boolean(stationSlug);
 
-  const progressLabel = useMemo(() => `Step ${step} of 4`, [step]);
+  const progressLabel = useMemo(() => `Step ${step} of 5`, [step]);
 
   async function submitReview() {
     setStatus("saving");
     setMessage("");
     try {
-      const response = await fetch("/api/submissions", {
+      const response = await fetch("/api/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -105,6 +124,9 @@ export function ReviewForm({
           incomingTip,
           wishKnew,
           notes,
+          livingPreference,
+          offPostTags,
+          localRecommendations,
           company_website: honeypot,
         }),
       });
@@ -124,7 +146,7 @@ export function ReviewForm({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (mode === "suggestion" || step === 4) {
+    if (mode === "suggestion" || step === 5) {
       void submitReview();
     }
   }
@@ -186,8 +208,8 @@ export function ReviewForm({
               <span>{progressLabel}</span>
               <span>About 5 minutes · skip anything you want</span>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-2">
-              {[1, 2, 3, 4].map((item) => (
+            <div className="mt-3 grid grid-cols-5 gap-2">
+              {[1, 2, 3, 4, 5].map((item) => (
                 <div
                   key={item}
                   className={`h-2 rounded-full ${item <= step ? "bg-olive" : "bg-sand"}`}
@@ -422,9 +444,101 @@ export function ReviewForm({
           ) : null}
 
           {step === 4 ? (
+            <section className="guide-card space-y-5 p-5">
+              <div>
+                <h2 className="font-serif text-2xl text-navy">Off-post & local picks</h2>
+                <p className="mt-1 text-sm text-olive">
+                  Share neighborhood, grocery, restaurant, and weekend notes if you want.
+                  Every question is optional.
+                </p>
+              </div>
+              <fieldset>
+                <legend className="text-sm font-medium text-navy">
+                  Where would you recommend living?
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {LIVING_PREFERENCE_OPTIONS.map((item) => (
+                    <Chip
+                      key={item}
+                      selected={livingPreference === item}
+                      onClick={() =>
+                        setLivingPreference((current) => (current === item ? null : item))
+                      }
+                    >
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-11 text-sm text-olive underline"
+                  onClick={() => setLivingPreference(null)}
+                >
+                  Skip
+                </button>
+              </fieldset>
+              {(Object.keys(OFF_POST_TAG_GROUPS) as OffPostTagGroup[]).map((group) => (
+                <fieldset key={group}>
+                  <legend className="text-sm font-medium text-navy">
+                    {OFF_POST_TAG_LABELS[group]}
+                  </legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {OFF_POST_TAG_GROUPS[group].map((item) => (
+                      <Chip
+                        key={item}
+                        selected={offPostTags[group].includes(item)}
+                        onClick={() =>
+                          setOffPostTags((current) => ({
+                            ...current,
+                            [group]: toggleValue(current[group], item),
+                          }))
+                        }
+                      >
+                        {item}
+                      </Chip>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="mt-2 min-h-11 text-sm text-olive underline"
+                    onClick={() =>
+                      setOffPostTags((current) => ({ ...current, [group]: [] }))
+                    }
+                  >
+                    Skip
+                  </button>
+                </fieldset>
+              ))}
+              {(
+                [
+                  ["neighborhoods", "Favorite neighborhoods or towns to live"],
+                  ["groceries", "Go-to grocery stores"],
+                  ["restaurants", "Must-try restaurants or coffee spots"],
+                  ["familyActivities", "Top family activities or weekend outings"],
+                  ["extraTips", "Other local tip (pediatrician, gym, commute/gate, hidden gem)"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="block text-sm font-medium text-navy">
+                  {label} (optional)
+                  <input
+                    value={localRecommendations[key]}
+                    onChange={(event) =>
+                      setLocalRecommendations((current) => ({
+                        ...current,
+                        [key]: event.target.value,
+                      }))
+                    }
+                    className="mt-2 min-h-12 w-full rounded-xl border border-sand bg-white px-3"
+                  />
+                </label>
+              ))}
+            </section>
+          ) : null}
+
+          {step === 5 ? (
             <section className="guide-card space-y-4 p-5">
               <div>
-                <h2 className="font-serif text-2xl text-navy">Optional written notes</h2>
+                <h2 className="font-serif text-2xl text-navy">Written notes & submit</h2>
                 <p className="mt-1 text-sm text-olive">
                   A sentence or two is plenty. You can submit without writing anything.
                 </p>
@@ -466,7 +580,7 @@ export function ReviewForm({
                 Back
               </button>
             ) : null}
-            {step < 4 ? (
+            {step < 5 ? (
               <>
                 <button
                   type="button"
