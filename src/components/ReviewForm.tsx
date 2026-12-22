@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
+import { FormEvent, KeyboardEvent, useMemo, useRef, useState } from "react";
 import {
   BEST_FOR_OPTIONS,
   FAMILY_STAGES,
@@ -97,12 +98,16 @@ export function ReviewForm({
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
   const [message, setMessage] = useState("");
+  const submittingRef = useRef(false);
 
   const canContinue = mode === "suggestion" ? suggestedName.trim().length > 2 : Boolean(stationSlug);
+  const submitLocked = status === "saving" || status === "ok";
 
   const progressLabel = useMemo(() => `Step ${step} of 5`, [step]);
 
   async function submitReview() {
+    if (submittingRef.current || status === "ok") return;
+    submittingRef.current = true;
     setStatus("saving");
     setMessage("");
     try {
@@ -132,6 +137,7 @@ export function ReviewForm({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
+        submittingRef.current = false;
         setStatus("error");
         setMessage(data.error ?? "Could not submit.");
         return;
@@ -139,6 +145,7 @@ export function ReviewForm({
       setStatus("ok");
       setMessage("Thanks. Your note is in the moderation queue.");
     } catch {
+      submittingRef.current = false;
       setStatus("error");
       setMessage("Network error. Try again.");
     }
@@ -146,13 +153,47 @@ export function ReviewForm({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitLocked || submittingRef.current) return;
     if (mode === "suggestion" || step === 5) {
       void submitReview();
     }
   }
 
+  function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter") return;
+    const target = event.target as HTMLElement;
+    if (target.tagName === "TEXTAREA") return;
+    if (mode === "review" && step < 5) {
+      event.preventDefault();
+    }
+  }
+
+  if (status === "ok") {
+    return (
+      <div className="guide-card space-y-4 p-5" role="status">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-olive">
+          Submission received
+        </p>
+        <h2 className="font-serif text-2xl text-navy">
+          {mode === "suggestion" ? "Thanks for the station tip" : "Thanks for sharing your post"}
+        </h2>
+        <p className="text-sm leading-6 text-olive">
+          {mode === "suggestion"
+            ? "Your suggestion is in the moderation queue. An editor will review it before we add anything new."
+            : "Your review is in the moderation queue. An editor will check it before anything appears on the station page."}
+        </p>
+        <Link
+          href="/"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-olive font-semibold text-white"
+        >
+          Back to stations
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} onKeyDown={onFormKeyDown} className="space-y-5">
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -195,7 +236,7 @@ export function ReviewForm({
           </label>
           <button
             type="submit"
-            disabled={!canContinue || status === "saving"}
+            disabled={!canContinue || submitLocked}
             className="min-h-12 w-full rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
           >
             {status === "saving" ? "Sending…" : "Submit suggestion"}
@@ -573,6 +614,7 @@ export function ReviewForm({
           <div className="flex flex-col gap-2 sm:flex-row">
             {step > 1 ? (
               <button
+                key="back"
                 type="button"
                 onClick={() => setStep((current) => current - 1)}
                 className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy"
@@ -583,6 +625,7 @@ export function ReviewForm({
             {step < 5 ? (
               <>
                 <button
+                  key="continue"
                   type="button"
                   disabled={!canContinue}
                   onClick={() => setStep((current) => current + 1)}
@@ -591,6 +634,7 @@ export function ReviewForm({
                   Continue
                 </button>
                 <button
+                  key="skip-step"
                   type="button"
                   disabled={!canContinue}
                   onClick={() => setStep((current) => current + 1)}
@@ -602,19 +646,21 @@ export function ReviewForm({
             ) : (
               <>
                 <button
+                  key="submit-review"
                   type="submit"
-                  disabled={!canContinue || status === "saving"}
+                  disabled={!canContinue || submitLocked}
                   className="min-h-12 flex-1 rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
                 >
                   {status === "saving" ? "Sending…" : "Submit for review"}
                 </button>
                 <button
+                  key="skip-submit"
                   type="button"
-                  disabled={!canContinue || status === "saving"}
+                  disabled={!canContinue || submitLocked}
                   onClick={() => void submitReview()}
                   className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy disabled:opacity-50"
                 >
-                  Skip and submit
+                  {status === "saving" ? "Sending…" : "Skip and submit"}
                 </button>
               </>
             )}
