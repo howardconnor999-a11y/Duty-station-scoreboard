@@ -35,3 +35,8 @@ Send `Authorization: Bearer $ADMIN_TOKEN` or `x-admin-token: $ADMIN_TOKEN`.
 - `GET /api/admin/sponsors`
 - `POST /api/admin/sponsors`
 - `GET /api/admin/newsletter-preview`
+- `GET /api/admin/questions`
+- `POST /api/admin/questions` `{ "id": 1, "type": "question" | "answer", "action": "approve" | "reject" }`
+- `PATCH /api/admin/questions/[id]` `{ "type": "question" | "answer", "action": "approve" | "reject" }`
+
+Public Family Q&A posts go to `POST /api/questions` and `POST /api/questions/[id]/answers`. Emails stay private and never appear on station pages.

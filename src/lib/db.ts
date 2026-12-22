@@ -167,6 +167,26 @@ export async function ensureSchema(): Promise<boolean> {
           stack TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        CREATE TABLE IF NOT EXISTS station_questions (
+          id SERIAL PRIMARY KEY,
+          station_slug TEXT NOT NULL,
+          author_name TEXT,
+          author_email TEXT,
+          body TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS station_answers (
+          id SERIAL PRIMARY KEY,
+          question_id INTEGER NOT NULL REFERENCES station_questions(id),
+          author_name TEXT,
+          author_email TEXT,
+          body TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
       `);
 
       await db.query(`
@@ -188,6 +208,18 @@ export async function ensureSchema(): Promise<boolean> {
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS payload JSONB DEFAULT '{}'::jsonb;
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS station_slug TEXT;
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS author_name TEXT;
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS author_email TEXT;
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS body TEXT;
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
+        ALTER TABLE station_questions ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS question_id INTEGER;
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS author_name TEXT;
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS author_email TEXT;
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS body TEXT;
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
+        ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
       `);
 
       for (const station of STATIONS) {

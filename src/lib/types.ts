@@ -74,6 +74,21 @@ export type ActiveSponsor = {
   targetUrl: string;
 };
 
+export type PublicAnswer = {
+  id: number;
+  authorName: string;
+  body: string;
+  createdAt: string;
+};
+
+export type PublicQuestion = {
+  id: number;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  answers: PublicAnswer[];
+};
+
 export type SortKey =
   | "alpha"
   | "reviewed"

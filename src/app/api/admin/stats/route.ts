@@ -20,6 +20,8 @@ export async function GET(request: Request) {
       pageviews30d: 0,
       pageviewsTotal: 0,
       sponsorClicks: 0,
+      pending_questions: 0,
+      pending_answers: 0,
       recentErrors: [],
     });
   }
@@ -35,6 +37,8 @@ export async function GET(request: Request) {
       pageviews30d,
       pageviewsTotal,
       sponsorClicks,
+      pendingQuestions,
+      pendingAnswers,
       recentErrors,
     ] = await Promise.all([
       count(`SELECT COUNT(*)::text AS count FROM entries`),
@@ -51,6 +55,8 @@ export async function GET(request: Request) {
       ),
       count(`SELECT COUNT(*)::text AS count FROM pageviews`),
       count(`SELECT COUNT(*)::text AS count FROM sponsor_clicks`),
+      count(`SELECT COUNT(*)::text AS count FROM station_questions WHERE status = 'pending'`),
+      count(`SELECT COUNT(*)::text AS count FROM station_answers WHERE status = 'pending'`),
       query(
         `SELECT id, source, message, created_at FROM errors ORDER BY created_at DESC LIMIT 20`,
       ),
@@ -65,6 +71,8 @@ export async function GET(request: Request) {
       pageviews30d,
       pageviewsTotal,
       sponsorClicks,
+      pending_questions: pendingQuestions,
+      pending_answers: pendingAnswers,
       recentErrors,
     });
   } catch (error) {

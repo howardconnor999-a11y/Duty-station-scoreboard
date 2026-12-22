@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { FamilyQA } from "@/components/FamilyQA";
 import { LivingAround } from "@/components/LivingAround";
 import { StationActions } from "@/components/StationActions";
 import { STATIONS } from "@/data/stations";
+import { getApprovedQuestions } from "@/lib/questions";
 import { getApprovedReviews, getStation } from "@/lib/stations";
 import { RATING_KEYS, RATING_LABELS, type ApprovedReview } from "@/lib/types";
 
@@ -104,9 +107,13 @@ function ReviewCard({ review }: { review: ApprovedReview }) {
 }
 
 async function StationProfile({ slug }: { slug: string }) {
+  await connection();
   const station = await getStation(slug);
   if (!station) notFound();
-  const reviews = await getApprovedReviews(slug);
+  const [reviews, questions] = await Promise.all([
+    getApprovedReviews(slug),
+    getApprovedQuestions(slug),
+  ]);
   const pickAgain = reviews
     .map((review) => review.wouldChooseAgain)
     .filter((value): value is string => Boolean(value));
@@ -213,6 +220,12 @@ async function StationProfile({ slug }: { slug: string }) {
       </section>
 
       <LivingAround station={station} reviews={reviews} />
+
+      <FamilyQA
+        stationName={station.name}
+        stationSlug={station.slug}
+        questions={questions}
+      />
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl text-navy">Approved family reviews</h2>
