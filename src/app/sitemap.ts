@@ -8,6 +8,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: site, lastModified: now, changeFrequency: "daily", priority: 1 },
     {
+      url: `${site}/pcs-guide`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${site}/compare`,
       lastModified: now,
       changeFrequency: "weekly",
