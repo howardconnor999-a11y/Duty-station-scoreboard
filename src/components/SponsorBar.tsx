@@ -16,7 +16,7 @@ export function SponsorBar({ sponsor }: { sponsor: ActiveSponsor | null }) {
   if (hidden) return null;
 
   return (
-    <div className="border-b border-sand bg-navy text-sm text-[#f6f3ec]">
+    <div className="site-chrome border-b border-sand bg-navy text-sm text-[#f6f3ec]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
         {sponsor ? (
           <p className="min-w-0 truncate">

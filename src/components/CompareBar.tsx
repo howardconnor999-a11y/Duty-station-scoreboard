@@ -8,7 +8,7 @@ export function CompareBar() {
   if (slugs.length === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/20 bg-navy px-4 py-3 text-[#faf8f5] shadow-lg">
+    <div className="site-chrome fixed inset-x-0 bottom-0 z-40 border-t border-navy/20 bg-navy px-4 py-3 text-[#faf8f5] shadow-lg">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
         <p className="text-sm">
           {slugs.length} station{slugs.length === 1 ? "" : "s"} on your wish list

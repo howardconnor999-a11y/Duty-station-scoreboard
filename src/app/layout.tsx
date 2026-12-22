@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SponsorBarLoader />
           </Suspense>
           <SiteHeader />
-          <div className="flex-1 pb-24">{children}</div>
+          <div className="flex-1 pb-24 print:pb-0">{children}</div>
           <SiteFooter />
           <CompareBar />
         </WishListProvider>

@@ -60,3 +60,68 @@ a {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgb(36 53 44 / 0.08);
 }
+
+.pcs-section-hidden {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0.6in;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #243028 !important;
+  }
+
+  .site-chrome,
+  .no-print,
+  .pcs-toolbar {
+    display: none !important;
+  }
+
+  .pcs-print-progress {
+    display: block !important;
+  }
+
+  .pcs-section,
+  .pcs-section-hidden {
+    display: block !important;
+  }
+
+  .guide-card,
+  .pcs-check-row,
+  aside {
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .pcs-section-heading {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pcs-check-row {
+    border-color: #cfc6b8 !important;
+    background: #fff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pcs-intro,
+  .pcs-print-progress {
+    break-after: avoid;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .pcs-checkbox {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
