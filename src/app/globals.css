@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f5;
+  --foreground: #243028;
+  --navy: #24352c;
+  --olive: #5d6f52;
+  --sand: #e6dfd4;
+  --card: #ffffff;
+  --amber: #c4784a;
+  --amber-soft: #f3e4d8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--navy);
+  --color-olive: var(--olive);
+  --color-sand: var(--sand);
+  --color-card: var(--card);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --font-sans: var(--font-plus-jakarta);
+  --font-serif: var(--font-fraunces);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+a {
+  text-underline-offset: 2px;
+}
+
+.guide-card {
+  border-radius: 1rem;
+  border: 1px solid var(--sand);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(36 53 44 / 0.04);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.guide-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgb(36 53 44 / 0.08);
+}
