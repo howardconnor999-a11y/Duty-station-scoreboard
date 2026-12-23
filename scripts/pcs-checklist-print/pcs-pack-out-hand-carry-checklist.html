@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PCS Pack-Out &amp; Hand-Carry Checklist · Duty Station Scoreboard</title>
+    <style>
+      @font-face {
+        font-family: "Fraunces";
+        src: url("./fonts/Fraunces-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("./fonts/Fraunces-Bold.ttf") format("truetype");
+        font-weight: 700;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("./fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+        font-weight: 400;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("./fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("./fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+        font-weight: 700;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("./fonts/PlusJakartaSans-ExtraBold.ttf") format("truetype");
+        font-weight: 800;
+        font-style: normal;
+      }
+
+      @page {
+        size: letter;
+        margin: 0;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 8.5in;
+        height: 11in;
+        background: #faf8f5;
+        color: #243028;
+        font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .page {
+        width: 8.5in;
+        height: 11in;
+        padding: 0.38in 0.42in 0.34in;
+        display: flex;
+        flex-direction: column;
+        background: #faf8f5;
+      }
+
+      .brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.08in;
+      }
+
+      .eyebrow {
+        font-size: 9.5pt;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #c4784a;
+      }
+
+      .brand .name {
+        font-family: Fraunces, Georgia, serif;
+        font-size: 12.5pt;
+        color: #24352c;
+        font-weight: 600;
+      }
+
+      h1 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 600;
+        font-size: 28.5pt;
+        line-height: 1.02;
+        color: #24352c;
+        letter-spacing: -0.01em;
+      }
+
+      .sub {
+        font-size: 11pt;
+        line-height: 1.35;
+        color: #5d6f52;
+        margin-top: 0.07in;
+      }
+
+      .card {
+        background: #fff;
+        border: 1.5px solid #e6dfd4;
+        border-radius: 14px;
+      }
+
+      .s1 {
+        margin-top: 0.14in;
+        background: #f3e4d8;
+        border: 1.5px solid #ead5c4;
+        border-radius: 14px;
+        padding: 0.12in 0.16in 0.13in;
+      }
+
+      h2 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 600;
+        font-size: 14.5pt;
+        color: #24352c;
+        display: block;
+        line-height: 1.15;
+      }
+
+      h2 .num {
+        margin-right: 8px;
+        vertical-align: -5px;
+      }
+
+      .num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #24352c;
+        color: #fff;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 10.5pt;
+        font-weight: 800;
+      }
+
+      .s1 ul {
+        list-style: none;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.08in 0.18in;
+        margin-top: 0.09in;
+      }
+
+      li {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        font-size: 9.4pt;
+        line-height: 1.32;
+        color: #243028;
+      }
+
+      .box {
+        flex: 0 0 auto;
+        width: 11px;
+        height: 11px;
+        border: 1.6px solid #5d6f52;
+        border-radius: 3px;
+        background: #fff;
+        margin-top: 2px;
+      }
+
+      strong {
+        font-weight: 800;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.14in;
+        margin-top: 0.13in;
+        align-items: stretch;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      .col {
+        padding: 0.13in 0.15in 0.13in;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .col h2 {
+        font-size: 13.5pt;
+      }
+
+      .h2b {
+        margin-left: 28px;
+      }
+
+      .grp {
+        margin-top: 0.1in;
+      }
+
+      .grp h3 {
+        font-size: 8pt;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: #5d6f52;
+        margin-bottom: 0.05in;
+        padding-bottom: 0.03in;
+        border-bottom: 1.5px solid #efe9df;
+      }
+
+      .grp ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.045in;
+      }
+
+      .grp li {
+        font-size: 9.3pt;
+      }
+
+      .mark {
+        flex: 0 0 auto;
+        width: 12px;
+        height: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 11pt;
+        line-height: 1;
+      }
+
+      .x {
+        color: #b4402e;
+      }
+
+      .warn {
+        color: #c4784a;
+        font-size: 10pt;
+      }
+
+      .tips-wrap {
+        margin-top: auto;
+        padding-top: 0.1in;
+      }
+
+      .tips {
+        background: #eef1ea;
+        border: 1.5px solid #d9e1d3;
+        border-radius: 12px;
+        padding: 0.1in 0.12in 0.11in;
+      }
+
+      .tips h3 {
+        color: #4a5c42;
+        border: none;
+        padding: 0;
+        margin-bottom: 0.06in;
+      }
+
+      .tips ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.06in;
+      }
+
+      .tips li {
+        font-size: 9pt;
+        gap: 7px;
+      }
+
+      .dot {
+        flex: 0 0 auto;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #5d6f52;
+        margin-top: 5px;
+      }
+
+      .footer {
+        margin-top: 0.13in;
+        background: #24352c;
+        border-radius: 14px;
+        padding: 0.1in 0.2in 0.12in;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        text-align: center;
+      }
+
+      .footer .l {
+        color: #e6dfd4;
+        font-size: 9.5pt;
+        line-height: 1.35;
+      }
+
+      .footer .r {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 700;
+        font-size: 16.5pt;
+        color: #fff;
+        letter-spacing: 0.005em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="brand">
+        <div class="eyebrow">Military PCS Cheat Sheet</div>
+        <div class="name">Duty Station Scoreboard</div>
+      </div>
+      <h1>PCS Pack-Out &amp;<br />Hand-Carry Checklist</h1>
+      <div class="sub">
+        What goes with you, what movers won’t pack, and pack-out day must-dos.
+      </div>
+
+      <div class="s1">
+        <h2><span class="num">1</span>Before &amp; During Pack-Out</h2>
+        <ul>
+          <li>
+            <span class="box"></span>
+            <span
+              ><strong>Tape off a “DO NOT PACK” room</strong> (or load your car)
+              with labeled hand-carry boxes</span
+            >
+          </li>
+          <li>
+            <span class="box"></span>
+            <span
+              ><strong>Separate Pro-Gear</strong> (2,000 lbs service member / 500
+              lbs spouse — exempt from HHG weight!)</span
+            >
+          </li>
+          <li>
+            <span class="box"></span>
+            <span
+              ><strong>High-Value Inventory:</strong> list serial numbers,
+              defining marks + dated photos/videos</span
+            >
+          </li>
+          <li>
+            <span class="box"></span>
+            <span
+              ><strong>Prep &amp; Walkthrough:</strong> drain mower/grill fuel,
+              empty trash cans, check every closet/garage before signing</span
+            >
+          </li>
+        </ul>
+      </div>
+
+      <div class="grid">
+        <div class="col card">
+          <h2>
+            <span class="num">2</span>Hand-Carry &amp;<br /><span class="h2b"
+              >First 2 Weeks Kit</span
+            >
+          </h2>
+          <div class="grp">
+            <h3>Paperwork</h3>
+            <ul>
+              <li>
+                <span class="box"></span
+                ><span>PCS orders (+ copies), IDs, passports</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Birth / marriage / SS cards</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Shot, EFMP, IEP &amp; vet records</span>
+              </li>
+              <li><span class="box"></span><span>Checkbook</span></li>
+            </ul>
+          </div>
+          <div class="grp">
+            <h3>Keys, Tech &amp; Tools</h3>
+            <ul>
+              <li>
+                <span class="box"></span
+                ><span>House keys &amp; garage openers</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Chargers, e-readers &amp; batteries</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Screwdrivers &amp; Allen wrench set</span>
+              </li>
+            </ul>
+          </div>
+          <div class="grp">
+            <h3>First 2 Weeks Living</h3>
+            <ul>
+              <li>
+                <span class="box"></span
+                ><span
+                  >2 weeks of clothes + 1 full duty uniform, head-to-toe</span
+                >
+              </li>
+              <li>
+                <span class="box"></span><span>Rx meds &amp; toiletries</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Towels/sheets, water bottles &amp; mugs</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>TP/soap, cleaning supplies &amp; vacuum</span>
+              </li>
+            </ul>
+          </div>
+          <div class="grp">
+            <h3>Family &amp; Valuables</h3>
+            <ul>
+              <li>
+                <span class="box"></span
+                ><span>Sentimental heirlooms &amp; favorite kids’ toys</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Pet supplies &amp; personal/private items</span>
+              </li>
+              <li>
+                <span class="box"></span
+                ><span>Firearms (check route laws)</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="col card">
+          <h2><span class="num">3</span>Don’t Pack on the Truck</h2>
+          <div class="grp">
+            <h3 style="color: #b4402e">
+              Strictly Prohibited<br />Movers Won’t Touch
+            </h3>
+            <ul>
+              <li>
+                <span class="mark x">✕</span
+                ><span>Live ammunition (federal law)</span>
+              </li>
+              <li>
+                <span class="mark x">✕</span
+                ><span>Propane tanks, gas &amp; fuel cans</span>
+              </li>
+              <li>
+                <span class="mark x">✕</span
+                ><span>Paint, lawn chemicals &amp; aerosols</span>
+              </li>
+              <li>
+                <span class="mark x">✕</span
+                ><span>Perishable, frozen or open food</span>
+              </li>
+              <li>
+                <span class="mark x">✕</span><span>Live plants &amp; pets</span>
+              </li>
+            </ul>
+          </div>
+          <div class="grp">
+            <h3 style="color: #b5653a">Leak, Melt &amp; Rule Risks</h3>
+            <ul>
+              <li>
+                <span class="mark warn">⚠</span
+                ><span>Open liquids, cleaners &amp; toiletries</span>
+              </li>
+              <li>
+                <span class="mark warn">⚠</span
+                ><span>Candles (melt in hot trucks)</span>
+              </li>
+              <li>
+                <span class="mark warn">⚠</span
+                ><span>Open alcohol (leaks &amp; state/customs rules)</span>
+              </li>
+            </ul>
+          </div>
+          <div class="tips-wrap">
+            <div class="tips">
+              <h3>Quick Pro Tips</h3>
+              <ul>
+                <li>
+                  <span class="dot"></span>
+                  <span
+                    ><strong>Empty gun safes</strong> up to 500 lbs ship free
+                    above your weight allowance.</span
+                  >
+                </li>
+                <li>
+                  <span class="dot"></span>
+                  <span
+                    ><strong>HHG delayed?</strong> Borrow dishes, cookware
+                    &amp; air mattresses free from your new base’s
+                    <strong>Loan Closet</strong>.</span
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="l">
+          Interactive, printable version + 35 Army duty station reviews:
+        </div>
+        <div class="r">dutystationscoreboard.com/pcs-guide</div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   allPcsCheckIds,
+  PCS_CHECKLIST_PDF_FILENAME,
+  PCS_CHECKLIST_PDF_HREF,
   PCS_HANDCARRY_GROUPS,
   PCS_JUMP_SECTIONS,
   PCS_PACKOUT_ITEMS,
@@ -165,10 +167,17 @@ export function PcsChecklist() {
             {checkedCount} of {CHECK_IDS.length} checked
           </p>
           <div className="flex flex-wrap gap-2">
+            <a
+              href={PCS_CHECKLIST_PDF_HREF}
+              download={PCS_CHECKLIST_PDF_FILENAME}
+              className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white"
+            >
+              Download printable PDF
+            </a>
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-11 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white"
+              className="min-h-11 rounded-full border border-sand bg-card px-4 py-2 text-sm font-medium text-navy"
             >
               Print / Save PDF
             </button>

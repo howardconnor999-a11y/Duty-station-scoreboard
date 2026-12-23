@@ -12,6 +12,11 @@ export type PcsCheckGroup = {
 
 export const PCS_STORAGE_KEY = "dss-pcs-checklist-v1";
 
+export const PCS_CHECKLIST_PDF_HREF =
+  "/pcs-pack-out-hand-carry-checklist.pdf";
+export const PCS_CHECKLIST_PDF_FILENAME =
+  "Duty-Station-Scoreboard-PCS-Pack-Out-Hand-Carry-Checklist.pdf";
+
 export const PCS_PACKOUT_ITEMS: PcsCheckItem[] = [
   {
     id: "do-not-pack-zone",
