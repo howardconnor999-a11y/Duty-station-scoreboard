@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { ensureSchema, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, hasDatabase, logError, queryRead } from "@/lib/db";
 
 export async function GET(request: Request) {
   const unauthorized = requireAdmin(request);
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   }
   try {
     await ensureSchema();
-    const searches = await query(
+    const searches = await queryRead(
       `SELECT query, COUNT(*)::int AS count, MAX(created_at) AS last_seen
        FROM zero_result_searches
        GROUP BY query

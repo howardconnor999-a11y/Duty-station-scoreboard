@@ -1,5 +1,6 @@
 import { Pool, type QueryResultRow } from "pg";
 import { STATIONS } from "@/data/stations";
+import { withTransientRetry } from "@/lib/db-retry";
 
 let pool: Pool | null = null;
 let schemaPromise: Promise<void> | null = null;
@@ -22,6 +23,13 @@ export function getPool(): Pool | null {
       connectionString: url,
       ssl: sslForUrl(url),
       max: 5,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+    });
+    pool.on("error", (error) => {
+      console.error("[db] idle client error", error);
     });
   }
   return pool;
@@ -43,7 +51,7 @@ export async function logError(source: string, error: unknown): Promise<void> {
   }
 }
 
-export async function query<T extends QueryResultRow>(
+async function runQuery<T extends QueryResultRow>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
@@ -53,9 +61,23 @@ export async function query<T extends QueryResultRow>(
   return result.rows;
 }
 
-export async function ensureSchema(): Promise<boolean> {
-  const db = getPool();
-  if (!db) return false;
+/** Writes and other non-idempotent statements. Never retries. */
+export async function query<T extends QueryResultRow>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  return runQuery<T>(text, params);
+}
+
+/** Idempotent reads. Retries once after a short backoff on transient connection errors. */
+export async function queryRead<T extends QueryResultRow>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  return withTransientRetry(() => runQuery<T>(text, params));
+}
+
+async function initializeSchema(db: Pool): Promise<void> {
   if (!schemaPromise) {
     schemaPromise = (async () => {
       await db.query(`
@@ -265,6 +287,13 @@ export async function ensureSchema(): Promise<boolean> {
     });
   }
   await schemaPromise;
+}
+
+export async function ensureSchema(): Promise<boolean> {
+  const db = getPool();
+  if (!db) return false;
+  // Schema setup is idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING).
+  await withTransientRetry(() => initializeSchema(db));
   return true;
 }
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, getPool, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, getPool, hasDatabase, logError, queryRead } from "@/lib/db";
 
 export async function GET(
   request: Request,
@@ -12,7 +12,7 @@ export async function GET(
 
   try {
     await ensureSchema();
-    const rows = await query<{ target_url: string }>(
+    const rows = await queryRead<{ target_url: string }>(
       `SELECT target_url FROM sponsor_weeks WHERE slug = $1 LIMIT 1`,
       [sponsor],
     );
