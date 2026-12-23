@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, KeyboardEvent, useMemo, useRef, useState } from "react";
+import {
+  FormEvent,
+  KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BEST_FOR_OPTIONS,
   FAMILY_STAGES,
@@ -58,6 +65,31 @@ function toggleValue(list: string[], value: string): string[] {
     : [...list, value];
 }
 
+const FORM_SESSION_KEY = "dss-review-form-session";
+const STEP5_SUBMIT_GUARD_MS = 1500;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function readOrCreateFormSessionId(): string {
+  try {
+    const existing = sessionStorage.getItem(FORM_SESSION_KEY);
+    if (existing && UUID_RE.test(existing)) return existing;
+    const created = crypto.randomUUID();
+    sessionStorage.setItem(FORM_SESSION_KEY, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function clearFormSessionId() {
+  try {
+    sessionStorage.removeItem(FORM_SESSION_KEY);
+  } catch {
+    // Ignore storage access errors; the in-memory id is enough for this mount.
+  }
+}
+
 export function ReviewForm({
   stations,
   initialSlug,
@@ -98,15 +130,61 @@ export function ReviewForm({
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [step5SubmitReady, setStep5SubmitReady] = useState(false);
   const submittingRef = useRef(false);
+  const formSessionIdRef = useRef<string | null>(null);
+  const submitReadyAtRef = useRef(0);
+  const guardTimerRef = useRef<number | null>(null);
 
   const canContinue = mode === "suggestion" ? suggestedName.trim().length > 2 : Boolean(stationSlug);
-  const submitLocked = status === "saving" || status === "ok";
+  const reviewSubmitGuarded = mode === "review" && step === 5 && !step5SubmitReady;
+  const submitLocked = status === "saving" || status === "ok" || reviewSubmitGuarded;
 
   const progressLabel = useMemo(() => `Step ${step} of 5`, [step]);
 
+  useEffect(() => {
+    formSessionIdRef.current = readOrCreateFormSessionId();
+    return () => {
+      if (guardTimerRef.current !== null) {
+        window.clearTimeout(guardTimerRef.current);
+      }
+    };
+  }, []);
+
+  function clearSubmitGuardTimer() {
+    if (guardTimerRef.current !== null) {
+      window.clearTimeout(guardTimerRef.current);
+      guardTimerRef.current = null;
+    }
+  }
+
+  function armStep5SubmitGuard() {
+    clearSubmitGuardTimer();
+    submitReadyAtRef.current = Date.now() + STEP5_SUBMIT_GUARD_MS;
+    setStep5SubmitReady(false);
+    guardTimerRef.current = window.setTimeout(() => {
+      setStep5SubmitReady(true);
+      guardTimerRef.current = null;
+    }, STEP5_SUBMIT_GUARD_MS);
+  }
+
+  function formSessionId() {
+    if (!formSessionIdRef.current) {
+      formSessionIdRef.current = readOrCreateFormSessionId();
+    }
+    return formSessionIdRef.current;
+  }
+
+  function advanceStep() {
+    if (step >= 4) {
+      armStep5SubmitGuard();
+    }
+    setStep((current) => Math.min(current + 1, 5));
+  }
+
   async function submitReview() {
     if (submittingRef.current || status === "ok") return;
+    if (mode === "review" && Date.now() < submitReadyAtRef.current) return;
     submittingRef.current = true;
     setStatus("saving");
     setMessage("");
@@ -132,6 +210,7 @@ export function ReviewForm({
           livingPreference,
           offPostTags,
           localRecommendations,
+          formSessionId: formSessionId(),
           company_website: honeypot,
         }),
       });
@@ -142,6 +221,7 @@ export function ReviewForm({
         setMessage(data.error ?? "Could not submit.");
         return;
       }
+      clearFormSessionId();
       setStatus("ok");
       setMessage("Thanks. Your note is in the moderation queue.");
     } catch {
@@ -160,10 +240,22 @@ export function ReviewForm({
   }
 
   function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" && event.key !== " ") return;
     const target = event.target as HTMLElement;
     if (target.tagName === "TEXTAREA") return;
+    const button = target.closest("button");
+    const isNonSubmitButton = button?.type === "button";
     if (mode === "review" && step < 5) {
+      if (event.key === "Enter" && !isNonSubmitButton) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (
+      mode === "review" &&
+      Date.now() < submitReadyAtRef.current &&
+      !isNonSubmitButton
+    ) {
       event.preventDefault();
     }
   }
@@ -616,7 +708,12 @@ export function ReviewForm({
               <button
                 key="back"
                 type="button"
-                onClick={() => setStep((current) => current - 1)}
+                onClick={() => {
+                  clearSubmitGuardTimer();
+                  submitReadyAtRef.current = 0;
+                  setStep5SubmitReady(false);
+                  setStep((current) => current - 1);
+                }}
                 className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy"
               >
                 Back
@@ -628,7 +725,7 @@ export function ReviewForm({
                   key="continue"
                   type="button"
                   disabled={!canContinue}
-                  onClick={() => setStep((current) => current + 1)}
+                  onClick={advanceStep}
                   className="min-h-12 flex-1 rounded-xl bg-olive font-semibold text-white disabled:opacity-50"
                 >
                   Continue
@@ -637,7 +734,7 @@ export function ReviewForm({
                   key="skip-step"
                   type="button"
                   disabled={!canContinue}
-                  onClick={() => setStep((current) => current + 1)}
+                  onClick={advanceStep}
                   className="min-h-12 flex-1 rounded-xl border border-sand bg-white font-semibold text-navy disabled:opacity-50"
                 >
                   Skip this step
