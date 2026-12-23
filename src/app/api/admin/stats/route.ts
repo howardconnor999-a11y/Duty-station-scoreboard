@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { ensureSchema, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, hasDatabase, logError, queryRead } from "@/lib/db";
 
 async function count(sql: string): Promise<number> {
-  const rows = await query<{ count: string }>(sql);
+  const rows = await queryRead<{ count: string }>(sql);
   return Number(rows[0]?.count ?? 0);
 }
 
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       count(`SELECT COUNT(*)::text AS count FROM sponsor_clicks`),
       count(`SELECT COUNT(*)::text AS count FROM station_questions WHERE status = 'pending'`),
       count(`SELECT COUNT(*)::text AS count FROM station_answers WHERE status = 'pending'`),
-      query(
+      queryRead(
         `SELECT id, source, message, created_at FROM errors ORDER BY created_at DESC LIMIT 20`,
       ),
     ]);

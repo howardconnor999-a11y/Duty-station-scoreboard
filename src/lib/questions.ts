@@ -1,4 +1,4 @@
-import { withDb, query } from "@/lib/db";
+import { withDb, queryRead } from "@/lib/db";
 import type { PublicQuestion } from "@/lib/types";
 
 type QuestionRow = {
@@ -25,7 +25,7 @@ export async function getApprovedQuestions(
   stationSlug: string,
 ): Promise<PublicQuestion[]> {
   return withDb("getApprovedQuestions", [], async () => {
-    const questions = await query<QuestionRow>(
+    const questions = await queryRead<QuestionRow>(
       `SELECT id, author_name, body, created_at
        FROM station_questions
        WHERE station_slug = $1 AND status = 'approved'
@@ -34,7 +34,7 @@ export async function getApprovedQuestions(
     );
     if (questions.length === 0) return [];
 
-    const answers = await query<AnswerRow>(
+    const answers = await queryRead<AnswerRow>(
       `SELECT id, question_id, author_name, body, created_at
        FROM station_answers
        WHERE status = 'approved' AND question_id = ANY($1::int[])

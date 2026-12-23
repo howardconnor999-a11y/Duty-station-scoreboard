@@ -25,6 +25,7 @@ The free printable PCS checklist PDF is served at `/pcs-pack-out-hand-carry-chec
 - `npm run dev` — local server
 - `npm run build` — production build
 - `npx tsc --noEmit` — typecheck
+- `npm run test:db-retry` — transient Postgres read-retry checks
 
 ## Admin API
 

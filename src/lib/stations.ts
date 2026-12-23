@@ -7,7 +7,7 @@ import {
   type RatingKey,
   type StationRecord,
 } from "@/lib/types";
-import { hasDatabase, logError, query, withDb } from "@/lib/db";
+import { hasDatabase, logError, query, queryRead, withDb } from "@/lib/db";
 
 const EMPTY_AVERAGES: RatingAverages = {
   schools: null,
@@ -98,7 +98,7 @@ function rowToRecord(row: EntryRow): StationRecord {
 
 export async function getStations(): Promise<StationRecord[]> {
   return withDb("getStations", seedStations(), async () => {
-    const rows = await query<EntryRow>(
+    const rows = await queryRead<EntryRow>(
       `SELECT slug, name, aliases, location_label, state, country, region, conus,
               major_units, school_districts, school_snapshot, housing_notes,
               medical_notes, official_url, featured, review_count, avg_schools,
@@ -115,7 +115,7 @@ export async function getStations(): Promise<StationRecord[]> {
 export async function getStation(slug: string): Promise<StationRecord | null> {
   const fallback = seedStations().find((station) => station.slug === slug) ?? null;
   return withDb("getStation", fallback, async () => {
-    const rows = await query<EntryRow>(
+    const rows = await queryRead<EntryRow>(
       `SELECT slug, name, aliases, location_label, state, country, region, conus,
               major_units, school_districts, school_snapshot, housing_notes,
               medical_notes, official_url, featured, review_count, avg_schools,
@@ -230,7 +230,7 @@ export async function getApprovedReviews(
   slug: string,
 ): Promise<ApprovedReview[]> {
   return withDb("getApprovedReviews", [], async () => {
-    const rows = await query<ReviewRow>(
+    const rows = await queryRead<ReviewRow>(
       `SELECT id, station_slug, payload, family_stage, highlights, watchouts,
               best_for, would_choose_again, community_rating, living_preference,
               off_post_tags, local_recommendations, created_at
@@ -358,7 +358,7 @@ export async function recomputeStationAggregates(slug: string): Promise<void> {
 
 export async function getActiveSponsor(): Promise<ActiveSponsor | null> {
   return withDb("getActiveSponsor", null, async () => {
-    const rows = await query<{
+    const rows = await queryRead<{
       slug: string;
       name: string;
       tagline: string | null;
@@ -395,10 +395,10 @@ export async function getPublicStats(): Promise<{
   };
   return withDb("getPublicStats", fallback, async () => {
     const [stations, pageviews, subscribers, recent] = await Promise.all([
-      query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM entries`),
-      query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM pageviews`),
-      query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM signups`),
-      query<{ count: string }>(
+      queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM entries`),
+      queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM pageviews`),
+      queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM signups`),
+      queryRead<{ count: string }>(
         `SELECT COUNT(*)::text AS count FROM pageviews
          WHERE created_at >= NOW() - INTERVAL '30 days'`,
       ),

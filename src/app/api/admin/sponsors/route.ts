@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { ensureSchema, getPool, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, getPool, hasDatabase, logError, query, queryRead } from "@/lib/db";
 
 export async function GET(request: Request) {
   const unauthorized = requireAdmin(request);
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   }
   try {
     await ensureSchema();
-    const sponsors = await query(
+    const sponsors = await queryRead(
       `SELECT s.*, COALESCE(c.clicks, 0)::int AS clicks
        FROM sponsor_weeks s
        LEFT JOIN (

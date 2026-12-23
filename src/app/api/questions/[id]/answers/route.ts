@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, getPool, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, getPool, hasDatabase, logError, queryRead } from "@/lib/db";
 import {
   cleanQaBody,
   cleanQaEmail,
@@ -48,7 +48,7 @@ export async function POST(
     }
 
     await ensureSchema();
-    const questions = await query<{ id: number; status: string }>(
+    const questions = await queryRead<{ id: number; status: string }>(
       `SELECT id, status FROM station_questions WHERE id = $1`,
       [questionId],
     );

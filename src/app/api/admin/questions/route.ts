@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { ensureSchema, hasDatabase, logError, query } from "@/lib/db";
+import { ensureSchema, hasDatabase, logError, query, queryRead } from "@/lib/db";
 
 export async function GET(request: Request) {
   const unauthorized = requireAdmin(request);
@@ -12,13 +12,13 @@ export async function GET(request: Request) {
   try {
     await ensureSchema();
     const [questions, answers] = await Promise.all([
-      query(
+      queryRead(
         `SELECT id, station_slug, author_name, author_email, body, status, created_at
          FROM station_questions
          WHERE status IN ('pending', 'approved')
          ORDER BY created_at DESC`,
       ),
-      query(
+      queryRead(
         `SELECT id, question_id, author_name, author_email, body, status, created_at
          FROM station_answers
          WHERE status IN ('pending', 'approved')
