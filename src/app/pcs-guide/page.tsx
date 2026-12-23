@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { PcsChecklist } from "@/components/PcsChecklist";
+import {
+  PCS_CHECKLIST_PDF_FILENAME,
+  PCS_CHECKLIST_PDF_HREF,
+} from "@/data/pcs-checklist";
 
 const PAGE_TITLE = "PCS Hand-Carry vs. HHG Movers Checklist";
 const PAGE_DESCRIPTION =
@@ -46,6 +50,24 @@ export default function PcsGuidePage() {
           TMO, or PPSO, and check state laws for firearms and alcohol before you
           move. This page is a planning aid, not official orders guidance.
         </p>
+        <div className="no-print flex max-w-3xl flex-col gap-3 rounded-2xl border border-sand bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-medium text-navy">
+              Free printable PDF · US Letter
+            </p>
+            <p className="mt-1 text-sm leading-6 text-olive">
+              Download the one-page PCS Pack-Out &amp; Hand-Carry Checklist. No
+              account needed.
+            </p>
+          </div>
+          <a
+            href={PCS_CHECKLIST_PDF_HREF}
+            download={PCS_CHECKLIST_PDF_FILENAME}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white"
+          >
+            Download printable PDF
+          </a>
+        </div>
       </header>
       <PcsChecklist />
     </main>

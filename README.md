@@ -18,6 +18,8 @@ npm run dev
 
 The site builds and renders from `src/data/stations.ts` when `DATABASE_URL` is unset. Attach Postgres to enable reviews, analytics, signups, and sponsors. Schema creation and station seeding run automatically through `ensureSchema()`.
 
+The free printable PCS checklist PDF is served at `/pcs-pack-out-hand-carry-checklist.pdf`. Rebuild it from the one-page print layout with `./scripts/generate-pcs-checklist-pdf.sh`.
+
 ## Scripts
 
 - `npm run dev` — local server

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "pdf:pcs-checklist": "./scripts/generate-pcs-checklist-pdf.sh"
   },
   "dependencies": {
     "next": "16.5.3",
