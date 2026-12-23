@@ -34,6 +34,15 @@ function cleanText(value: unknown, max = 2000): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+const FORM_SESSION_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function cleanFormSessionId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return FORM_SESSION_ID_RE.test(trimmed) ? trimmed.toLowerCase() : null;
+}
+
 function cleanOffPostTags(value: unknown) {
   const source =
     value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -84,6 +93,7 @@ export async function handleReviewSubmission(request: Request) {
       livingPreference?: string | null;
       offPostTags?: Partial<Record<OffPostTagGroup, string[]>>;
       localRecommendations?: Record<string, unknown>;
+      formSessionId?: string;
       company_website?: string;
     };
 
@@ -153,6 +163,7 @@ export async function handleReviewSubmission(request: Request) {
         : null;
     const offPostTags = cleanOffPostTags(body.offPostTags);
     const localRecommendations = cleanLocalRecommendations(body.localRecommendations);
+    const formSessionId = cleanFormSessionId(body.formSessionId);
 
     const payload = {
       suggestedName: body.suggestedName ?? null,
@@ -177,17 +188,25 @@ export async function handleReviewSubmission(request: Request) {
     };
 
     await ensureSchema();
-    const inserted = await getPool()?.query<{ id: number }>(
-      `INSERT INTO submissions (
-         type, status, station_slug, payload, family_stage, highlights,
-         watchouts, best_for, would_choose_again, community_rating,
-         living_preference, off_post_tags, local_recommendations
-       ) VALUES ($1, 'pending', $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb)
-       RETURNING id`,
-      [
+    const pool = getPool();
+    if (!pool) {
+      return NextResponse.json(
+        { error: "Review storage is not connected yet." },
+        { status: 503 },
+      );
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const stationSlug = type === "review" ? body.stationSlug ?? null : null;
+      const payloadJson = JSON.stringify(payload);
+      const offPostTagsJson = JSON.stringify(offPostTags);
+      const localRecommendationsJson = JSON.stringify(localRecommendations);
+      const submissionValues = [
         type,
-        type === "review" ? body.stationSlug : null,
-        JSON.stringify(payload),
+        stationSlug,
+        payloadJson,
         familyStage,
         highlights,
         watchouts,
@@ -195,26 +214,109 @@ export async function handleReviewSubmission(request: Request) {
         wouldChooseAgain,
         ratings.community,
         livingPreference,
-        JSON.stringify(offPostTags),
-        JSON.stringify(localRecommendations),
-      ],
-    );
+        offPostTagsJson,
+        localRecommendationsJson,
+      ];
 
-    if (type === "review") {
-      await getPool()?.query(
-        `INSERT INTO reviews (
-           submission_id, station_slug, status, living_preference,
-           off_post_tags, local_recommendations, payload
-         ) VALUES ($1, $2, 'pending', $3, $4::jsonb, $5::jsonb, $6::jsonb)`,
-        [
-          inserted?.rows[0]?.id ?? null,
-          body.stationSlug,
-          livingPreference,
-          JSON.stringify(offPostTags),
-          JSON.stringify(localRecommendations),
-          JSON.stringify(payload),
-        ],
-      );
+      let submissionId: number | undefined;
+      if (formSessionId) {
+        const upserted = await client.query<{ id: number }>(
+          `INSERT INTO submissions (
+             type, status, station_slug, payload, family_stage, highlights,
+             watchouts, best_for, would_choose_again, community_rating,
+             living_preference, off_post_tags, local_recommendations, client_session_id
+           ) VALUES ($1, 'pending', $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13)
+           ON CONFLICT (client_session_id) WHERE client_session_id IS NOT NULL
+           DO UPDATE SET
+             type = EXCLUDED.type,
+             station_slug = EXCLUDED.station_slug,
+             payload = EXCLUDED.payload,
+             family_stage = EXCLUDED.family_stage,
+             highlights = EXCLUDED.highlights,
+             watchouts = EXCLUDED.watchouts,
+             best_for = EXCLUDED.best_for,
+             would_choose_again = EXCLUDED.would_choose_again,
+             community_rating = EXCLUDED.community_rating,
+             living_preference = EXCLUDED.living_preference,
+             off_post_tags = EXCLUDED.off_post_tags,
+             local_recommendations = EXCLUDED.local_recommendations
+           WHERE submissions.status = 'pending'
+           RETURNING id`,
+          [...submissionValues, formSessionId],
+        );
+        submissionId = upserted.rows[0]?.id;
+        if (!submissionId) {
+          const existing = await client.query<{ id: number }>(
+            `SELECT id FROM submissions WHERE client_session_id = $1`,
+            [formSessionId],
+          );
+          if (!existing.rows[0]?.id) {
+            throw new Error("Session submission conflict could not be resolved.");
+          }
+          await client.query("COMMIT");
+          return NextResponse.json({ ok: true });
+        }
+      } else {
+        const inserted = await client.query<{ id: number }>(
+          `INSERT INTO submissions (
+             type, status, station_slug, payload, family_stage, highlights,
+             watchouts, best_for, would_choose_again, community_rating,
+             living_preference, off_post_tags, local_recommendations
+           ) VALUES ($1, 'pending', $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb)
+           RETURNING id`,
+          submissionValues,
+        );
+        submissionId = inserted.rows[0]?.id;
+      }
+
+      if (type === "review" && submissionId) {
+        const updatedReview = await client.query(
+          `UPDATE reviews
+           SET station_slug = $2,
+               living_preference = $3,
+               off_post_tags = $4::jsonb,
+               local_recommendations = $5::jsonb,
+               payload = $6::jsonb
+           WHERE submission_id = $1 AND status = 'pending'`,
+          [
+            submissionId,
+            stationSlug,
+            livingPreference,
+            offPostTagsJson,
+            localRecommendationsJson,
+            payloadJson,
+          ],
+        );
+        if ((updatedReview.rowCount ?? 0) === 0) {
+          const existingReview = await client.query(
+            `SELECT id FROM reviews WHERE submission_id = $1`,
+            [submissionId],
+          );
+          if ((existingReview.rowCount ?? 0) === 0) {
+            await client.query(
+              `INSERT INTO reviews (
+                 submission_id, station_slug, status, living_preference,
+                 off_post_tags, local_recommendations, payload
+               ) VALUES ($1, $2, 'pending', $3, $4::jsonb, $5::jsonb, $6::jsonb)`,
+              [
+                submissionId,
+                stationSlug,
+                livingPreference,
+                offPostTagsJson,
+                localRecommendationsJson,
+                payloadJson,
+              ],
+            );
+          }
+        }
+      }
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
 
     return NextResponse.json({ ok: true });

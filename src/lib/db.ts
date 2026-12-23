@@ -103,6 +103,7 @@ export async function ensureSchema(): Promise<boolean> {
           living_preference TEXT,
           off_post_tags JSONB,
           local_recommendations JSONB,
+          client_session_id TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           reviewed_at TIMESTAMPTZ
         );
@@ -200,6 +201,7 @@ export async function ensureSchema(): Promise<boolean> {
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS living_preference TEXT;
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS off_post_tags JSONB;
         ALTER TABLE submissions ADD COLUMN IF NOT EXISTS local_recommendations JSONB;
+        ALTER TABLE submissions ADD COLUMN IF NOT EXISTS client_session_id TEXT;
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS living_preference TEXT;
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS off_post_tags JSONB;
         ALTER TABLE reviews ADD COLUMN IF NOT EXISTS local_recommendations JSONB;
@@ -220,6 +222,12 @@ export async function ensureSchema(): Promise<boolean> {
         ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS body TEXT;
         ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
         ALTER TABLE station_answers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+      `);
+
+      await db.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS submissions_client_session_id_uidx
+        ON submissions (client_session_id)
+        WHERE client_session_id IS NOT NULL
       `);
 
       for (const station of STATIONS) {
