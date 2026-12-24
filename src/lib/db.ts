@@ -69,7 +69,7 @@ export async function query<T extends QueryResultRow>(
   return runQuery<T>(text, params);
 }
 
-/** Idempotent reads. Retries once after a short backoff on transient connection errors. */
+/** Idempotent reads. Retries once after a short backoff on transient connection or shutdown/restart errors. */
 export async function queryRead<T extends QueryResultRow>(
   text: string,
   params: unknown[] = [],
@@ -293,6 +293,7 @@ export async function ensureSchema(): Promise<boolean> {
   const db = getPool();
   if (!db) return false;
   // Schema setup is idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING).
+  // A failed init clears schemaPromise so this retry can run setup again after a restart.
   await withTransientRetry(() => initializeSchema(db));
   return true;
 }
