@@ -8,6 +8,7 @@ import {
   type StationRecord,
 } from "@/lib/types";
 import { hasDatabase, logError, query, queryRead, withDb } from "@/lib/db";
+import { humanPageviewCountSql } from "@/lib/pageview-filter";
 
 const EMPTY_AVERAGES: RatingAverages = {
   schools: null,
@@ -396,11 +397,10 @@ export async function getPublicStats(): Promise<{
   return withDb("getPublicStats", fallback, async () => {
     const [stations, pageviews, subscribers, recent] = await Promise.all([
       queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM entries`),
-      queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM pageviews`),
+      queryRead<{ count: string }>(humanPageviewCountSql()),
       queryRead<{ count: string }>(`SELECT COUNT(*)::text AS count FROM signups`),
       queryRead<{ count: string }>(
-        `SELECT COUNT(*)::text AS count FROM pageviews
-         WHERE created_at >= NOW() - INTERVAL '30 days'`,
+        humanPageviewCountSql(`created_at >= NOW() - INTERVAL '30 days'`),
       ),
     ]);
     return {
