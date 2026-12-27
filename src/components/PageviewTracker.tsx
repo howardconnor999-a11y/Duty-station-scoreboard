@@ -2,9 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-
-const BOT_RE =
-  /bot|crawler|spider|crawling|preview|facebookexternalhit|slurp|bingpreview/i;
+import { isAutomatedUserAgent } from "@/lib/pageview-filter";
 
 export function PageviewTracker() {
   const pathname = usePathname();
@@ -13,7 +11,11 @@ export function PageviewTracker() {
     if (!pathname || pathname.startsWith("/api") || pathname.startsWith("/go/")) {
       return;
     }
-    if (BOT_RE.test(navigator.userAgent)) return;
+    if (navigator.webdriver) return;
+    if (isAutomatedUserAgent(navigator.userAgent)) return;
+    if ("prerendering" in document && Boolean((document as Document & { prerendering?: boolean }).prerendering)) {
+      return;
+    }
 
     const payload = JSON.stringify({
       path: pathname,

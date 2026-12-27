@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test:db-retry": "node --experimental-strip-types --no-warnings --test scripts/test-db-retry.ts",
+    "test:pageviews": "node --experimental-strip-types --no-warnings --test scripts/test-pageviews.ts",
     "pdf:pcs-checklist": "./scripts/generate-pcs-checklist-pdf.sh"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { ensureSchema, hasDatabase, logError, queryRead } from "@/lib/db";
+import { humanPageviewCountSql } from "@/lib/pageview-filter";
 
 async function count(sql: string): Promise<number> {
   const rows = await queryRead<{ count: string }>(sql);
@@ -47,13 +48,9 @@ export async function GET(request: Request) {
       ),
       count(`SELECT COUNT(*)::text AS count FROM submissions WHERE status = 'pending'`),
       count(`SELECT COUNT(*)::text AS count FROM signups`),
-      count(
-        `SELECT COUNT(*)::text AS count FROM pageviews WHERE created_at >= NOW() - INTERVAL '7 days'`,
-      ),
-      count(
-        `SELECT COUNT(*)::text AS count FROM pageviews WHERE created_at >= NOW() - INTERVAL '30 days'`,
-      ),
-      count(`SELECT COUNT(*)::text AS count FROM pageviews`),
+      count(humanPageviewCountSql(`created_at >= NOW() - INTERVAL '7 days'`)),
+      count(humanPageviewCountSql(`created_at >= NOW() - INTERVAL '30 days'`)),
+      count(humanPageviewCountSql()),
       count(`SELECT COUNT(*)::text AS count FROM sponsor_clicks`),
       count(`SELECT COUNT(*)::text AS count FROM station_questions WHERE status = 'pending'`),
       count(`SELECT COUNT(*)::text AS count FROM station_answers WHERE status = 'pending'`),
