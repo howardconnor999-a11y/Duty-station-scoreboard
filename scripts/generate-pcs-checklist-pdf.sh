@@ -3,11 +3,17 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HTML="$ROOT/scripts/pcs-checklist-print/pcs-pack-out-hand-carry-checklist.html"
+QR="$ROOT/scripts/pcs-checklist-print/quick-rate-qr.png"
 OUT="$ROOT/public/pcs-pack-out-hand-carry-checklist.pdf"
 CHROME="${CHROME:-google-chrome}"
 
 if [[ ! -f "$HTML" ]]; then
   echo "Missing print source: $HTML" >&2
+  exit 1
+fi
+
+if [[ ! -f "$QR" ]]; then
+  echo "Missing QR image: $QR" >&2
   exit 1
 fi
 

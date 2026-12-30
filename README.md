@@ -18,6 +18,8 @@ npm run dev
 
 The site builds and renders from `src/data/stations.ts` when `DATABASE_URL` is unset. Attach Postgres to enable reviews, analytics, signups, and sponsors. Schema creation and station seeding run automatically through `ensureSchema()`.
 
+Families can leave a 30-second star rating at `/rate` (optional `?station=<slug>`). Quick ratings use the same moderation queue as full reviews.
+
 The free printable PCS checklist PDF is served at `/pcs-pack-out-hand-carry-checklist.pdf`. Rebuild it from the one-page print layout with `./scripts/generate-pcs-checklist-pdf.sh`.
 
 ## Scripts
@@ -32,7 +34,7 @@ The free printable PCS checklist PDF is served at `/pcs-pack-out-hand-carry-chec
 
 Send `Authorization: Bearer $ADMIN_TOKEN` or `x-admin-token: $ADMIN_TOKEN`.
 
-- `GET /api/admin/queue`
+- `GET /api/admin/queue` — pending items include `kind` and `label` (`Quick rating`, `Full review`, or `Station suggestion`)
 - `POST /api/admin/approve` `{ "id": 1, "action": "approve" | "reject" }`
 - `GET /api/admin/stats`
 - `GET /api/admin/searches`

@@ -1,10 +1,12 @@
 import { STATIONS, type StationSeed } from "@/data/stations";
 import {
   RATING_KEYS,
+  isScoreSubmissionType,
   type ActiveSponsor,
   type ApprovedReview,
   type RatingAverages,
   type RatingKey,
+  type ScoreSubmissionType,
   type StationRecord,
 } from "@/lib/types";
 import { hasDatabase, logError, query, queryRead, withDb } from "@/lib/db";
@@ -131,8 +133,11 @@ export async function getStation(slug: string): Promise<StationRecord | null> {
 
 type ReviewRow = {
   id: number;
+  type: string;
   station_slug: string;
   payload: {
+    kind?: string;
+    source?: string;
     ratings?: Partial<Record<RatingKey, number | null>>;
     lived?: string;
     kidsNotes?: string;
@@ -232,11 +237,11 @@ export async function getApprovedReviews(
 ): Promise<ApprovedReview[]> {
   return withDb("getApprovedReviews", [], async () => {
     const rows = await queryRead<ReviewRow>(
-      `SELECT id, station_slug, payload, family_stage, highlights, watchouts,
+      `SELECT id, type, station_slug, payload, family_stage, highlights, watchouts,
               best_for, would_choose_again, community_rating, living_preference,
               off_post_tags, local_recommendations, created_at
        FROM submissions
-       WHERE type = 'review' AND status = 'approved' AND station_slug = $1
+       WHERE type IN ('review', 'quick_rating') AND status = 'approved' AND station_slug = $1
        ORDER BY created_at DESC`,
       [slug],
     );
@@ -245,9 +250,16 @@ export async function getApprovedReviews(
         ratingOrNull(row.community_rating) ??
         ratingOrNull(row.payload.communityRating) ??
         ratingOrNull(row.payload.ratings?.community);
+      const kind: ScoreSubmissionType =
+        row.type === "quick_rating" || row.payload.kind === "quick_rating"
+          ? "quick_rating"
+          : isScoreSubmissionType(row.type)
+            ? row.type
+            : "review";
       return {
         id: row.id,
         stationSlug: row.station_slug,
+        kind,
         ratings: {
           schools: ratingOrNull(row.payload.ratings?.schools),
           bahCol: ratingOrNull(row.payload.ratings?.bahCol),

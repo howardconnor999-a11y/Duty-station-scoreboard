@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ReviewForm } from "@/components/ReviewForm";
 import { STATIONS } from "@/data/stations";
@@ -16,11 +17,23 @@ async function SubmitForm({
 }) {
   const { station } = await searchParams;
   const initialSlug = STATIONS.some((item) => item.slug === station) ? station : undefined;
+  const rateHref = initialSlug
+    ? `/rate?station=${initialSlug}&src=submit`
+    : "/rate?src=submit";
   return (
-    <ReviewForm
-      stations={STATIONS.map((item) => ({ slug: item.slug, name: item.name }))}
-      initialSlug={initialSlug}
-    />
+    <>
+      <p className="mb-5 text-sm leading-6 text-olive">
+        Short on time?{" "}
+        <Link href={rateHref} className="underline">
+          Rate this post in 30 seconds
+        </Link>
+        .
+      </p>
+      <ReviewForm
+        stations={STATIONS.map((item) => ({ slug: item.slug, name: item.name }))}
+        initialSlug={initialSlug}
+      />
+    </>
   );
 }
 

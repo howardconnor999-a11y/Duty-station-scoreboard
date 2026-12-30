@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     ] = await Promise.all([
       count(`SELECT COUNT(*)::text AS count FROM entries`),
       count(
-        `SELECT COUNT(*)::text AS count FROM submissions WHERE type = 'review' AND status = 'approved'`,
+        `SELECT COUNT(*)::text AS count FROM submissions WHERE type IN ('review', 'quick_rating') AND status = 'approved'`,
       ),
       count(`SELECT COUNT(*)::text AS count FROM submissions WHERE status = 'pending'`),
       count(`SELECT COUNT(*)::text AS count FROM signups`),

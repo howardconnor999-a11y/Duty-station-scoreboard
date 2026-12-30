@@ -31,9 +31,20 @@ export type StationRecord = StationSeed & {
   overall: number | null;
 };
 
+export const SCORE_SUBMISSION_TYPES = ["review", "quick_rating"] as const;
+
+export type ScoreSubmissionType = (typeof SCORE_SUBMISSION_TYPES)[number];
+
+export function isScoreSubmissionType(
+  value: string | null | undefined,
+): value is ScoreSubmissionType {
+  return value === "review" || value === "quick_rating";
+}
+
 export type ApprovedReview = {
   id: number;
   stationSlug: string;
+  kind: ScoreSubmissionType;
   ratings: NullableRatings;
   lived: string;
   kidsNotes: string;

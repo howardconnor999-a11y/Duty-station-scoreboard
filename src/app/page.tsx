@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HomeExplorer } from "@/components/HomeExplorer";
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { QuickRateCta } from "@/components/QuickRateCta";
 import { getStations, seedStations } from "@/lib/stations";
 
 export const metadata: Metadata = {
@@ -30,6 +31,10 @@ export default function HomePage() {
           reviews — never invented ratings.
         </p>
       </section>
+
+      <div className="mb-6">
+        <QuickRateCta src="home" />
+      </div>
 
       <Suspense fallback={<HomeExplorer stations={seedStations()} />}>
         <StationBoard />

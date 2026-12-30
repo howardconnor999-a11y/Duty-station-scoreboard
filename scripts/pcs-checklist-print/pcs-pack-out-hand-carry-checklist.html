@@ -298,12 +298,19 @@
         margin-top: 0.13in;
         background: #24352c;
         border-radius: 14px;
-        padding: 0.1in 0.2in 0.12in;
+        padding: 0.1in 0.16in 0.1in 0.2in;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.16in;
+        text-align: left;
+      }
+
+      .footer-copy {
         display: flex;
         flex-direction: column;
-        align-items: center;
         gap: 2px;
-        text-align: center;
+        min-width: 0;
       }
 
       .footer .l {
@@ -318,6 +325,29 @@
         font-size: 16.5pt;
         color: #fff;
         letter-spacing: 0.005em;
+      }
+
+      .footer-qr {
+        display: flex;
+        align-items: center;
+        gap: 0.1in;
+        flex: 0 0 auto;
+      }
+
+      .footer-qr img {
+        width: 0.78in;
+        height: 0.78in;
+        background: #fff;
+        border-radius: 6px;
+        padding: 3px;
+      }
+
+      .footer-qr p {
+        color: #fff;
+        font-size: 8.4pt;
+        font-weight: 700;
+        line-height: 1.3;
+        max-width: 1.35in;
       }
     </style>
   </head>
@@ -519,10 +549,19 @@
       </div>
 
       <div class="footer">
-        <div class="l">
-          Interactive, printable version + 35 Army duty station reviews:
+        <div class="footer-copy">
+          <div class="l">
+            Interactive, printable version + 35 Army duty station reviews:
+          </div>
+          <div class="r">dutystationscoreboard.com/pcs-guide</div>
         </div>
-        <div class="r">dutystationscoreboard.com/pcs-guide</div>
+        <div class="footer-qr">
+          <img
+            src="./quick-rate-qr.png"
+            alt="QR code to rate a duty station in 30 seconds"
+          />
+          <p>Rate your last duty station in 30 seconds</p>
+        </div>
       </div>
     </div>
   </body>
