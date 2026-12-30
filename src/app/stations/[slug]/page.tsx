@@ -8,6 +8,7 @@ import { LivingAround } from "@/components/LivingAround";
 import { StationActions } from "@/components/StationActions";
 import { STATIONS } from "@/data/stations";
 import { getApprovedQuestions } from "@/lib/questions";
+import { reviewHasWrittenDetail } from "@/lib/review-display";
 import { getApprovedReviews, getStation } from "@/lib/stations";
 import { RATING_KEYS, RATING_LABELS, type ApprovedReview } from "@/lib/types";
 
@@ -62,9 +63,43 @@ function TagList({
   );
 }
 
-function ReviewCard({ review }: { review: ApprovedReview }) {
+function CompactRatingCard({ review }: { review: ApprovedReview }) {
+  const scored = RATING_KEYS.filter((key) => review.ratings[key] !== null);
   return (
     <article className="guide-card space-y-3 p-5 text-sm">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber">
+        {review.kind === "quick_rating" ? "Quick rating" : "Family rating"}
+      </p>
+      {scored.length > 0 ? (
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {scored.map((key) => (
+            <li
+              key={key}
+              className="flex items-center justify-between rounded-xl bg-background px-3 py-2"
+            >
+              <span>{RATING_LABELS[key]}</span>
+              <span className="font-semibold text-navy">{review.ratings[key]} / 5</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {review.notes ? <p className="text-olive">{review.notes}</p> : null}
+    </article>
+  );
+}
+
+function ReviewCard({ review }: { review: ApprovedReview }) {
+  if (!reviewHasWrittenDetail(review)) {
+    return <CompactRatingCard review={review} />;
+  }
+
+  return (
+    <article className="guide-card space-y-3 p-5 text-sm">
+      {review.kind === "quick_rating" ? (
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber">
+          Quick rating
+        </p>
+      ) : null}
       <p className="font-medium text-navy">
         {review.lived ? `Lived ${review.lived}` : "Family review"}
         {review.yearsStationed ? ` · ${review.yearsStationed}` : ""}
@@ -117,6 +152,12 @@ async function StationProfile({ slug }: { slug: string }) {
   const pickAgain = reviews
     .map((review) => review.wouldChooseAgain)
     .filter((value): value is string => Boolean(value));
+  const writtenReviews = reviews.filter(
+    (review) => review.kind !== "quick_rating" && reviewHasWrittenDetail(review),
+  );
+  const compactRatings = reviews.filter(
+    (review) => review.kind === "quick_rating" || !reviewHasWrittenDetail(review),
+  );
 
   return (
     <article className="space-y-6">
@@ -136,7 +177,7 @@ async function StationProfile({ slug }: { slug: string }) {
       <StationActions slug={station.slug} />
       <Link
         href={`/submit?station=${station.slug}`}
-        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber px-4 text-sm font-semibold text-white"
+        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-sand bg-white px-4 text-sm font-semibold text-navy"
       >
         Add local picks for {station.name}
       </Link>
@@ -185,7 +226,7 @@ async function StationProfile({ slug }: { slug: string }) {
           </p>
         ) : (
           <p className="mt-2 text-sm text-olive">
-            Based on {station.reviewCount} approved family review
+            Based on {station.reviewCount} approved family rating
             {station.reviewCount === 1 ? "" : "s"}.
           </p>
         )}
@@ -229,16 +270,34 @@ async function StationProfile({ slug }: { slug: string }) {
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl text-navy">Approved family reviews</h2>
-        {reviews.length === 0 ? (
+        {writtenReviews.length === 0 && compactRatings.length === 0 ? (
           <p className="guide-card p-5 text-sm text-olive">
             No approved reviews yet.{" "}
+            <Link href={`/rate?station=${station.slug}&src=station`} className="underline">
+              Rate this post in 30 seconds
+            </Link>{" "}
+            or{" "}
             <Link href={`/submit?station=${station.slug}`} className="underline">
-              Share a firsthand review
+              share a firsthand review
             </Link>
             .
           </p>
         ) : (
-          reviews.map((review) => <ReviewCard key={review.id} review={review} />)
+          <>
+            {writtenReviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+            {compactRatings.length > 0 ? (
+              <div className="space-y-3">
+                {writtenReviews.length > 0 ? (
+                  <h3 className="font-serif text-xl text-navy">Quick ratings</h3>
+                ) : null}
+                {compactRatings.map((review) => (
+                  <CompactRatingCard key={review.id} review={review} />
+                ))}
+              </div>
+            ) : null}
+          </>
         )}
       </section>
     </article>

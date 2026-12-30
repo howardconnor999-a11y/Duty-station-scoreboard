@@ -19,6 +19,9 @@ export function SiteHeader() {
           <Link href="/compare" className="hover:underline">
             Compare
           </Link>
+          <Link href="/rate" className="hover:underline">
+            Rate
+          </Link>
           <Link href="/submit" className="hover:underline">
             Review
           </Link>

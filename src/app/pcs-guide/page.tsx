@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PcsChecklist } from "@/components/PcsChecklist";
+import { QuickRateCta } from "@/components/QuickRateCta";
 import {
   PCS_CHECKLIST_PDF_FILENAME,
   PCS_CHECKLIST_PDF_HREF,
@@ -69,6 +70,9 @@ export default function PcsGuidePage() {
           </a>
         </div>
       </header>
+      <div className="no-print mb-6">
+        <QuickRateCta src="pcs-guide" />
+      </div>
       <PcsChecklist />
     </main>
   );

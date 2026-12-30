@@ -12,6 +12,9 @@ export function SiteFooter() {
           <Link href="/pcs-guide" className="underline">
             PCS Guide
           </Link>
+          <Link href="/rate" className="underline">
+            Rate in 30 seconds
+          </Link>
           <Link href="/submit" className="underline">
             Submit a review
           </Link>

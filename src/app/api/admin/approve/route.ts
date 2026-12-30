@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { ensureSchema, hasDatabase, logError, query } from "@/lib/db";
 import { recomputeStationAggregates } from "@/lib/stations";
+import { isScoreSubmissionType } from "@/lib/types";
 
 export async function POST(request: Request) {
   const unauthorized = requireAdmin(request);
@@ -47,7 +48,11 @@ export async function POST(request: Request) {
       [body.id, status],
     );
 
-    if (body.action === "approve" && submission.type === "review" && submission.station_slug) {
+    if (
+      body.action === "approve" &&
+      isScoreSubmissionType(submission.type) &&
+      submission.station_slug
+    ) {
       await recomputeStationAggregates(submission.station_slug);
     }
 
