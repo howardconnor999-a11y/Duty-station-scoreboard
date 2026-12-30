@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { ensureSchema, getPool, hasDatabase, logError, query, queryRead } from "@/lib/db";
+import { ACTIVE_SPONSOR_CACHE_TAG } from "@/lib/stations";
 
 export async function GET(request: Request) {
   const unauthorized = requireAdmin(request);
@@ -76,6 +78,7 @@ export async function POST(request: Request) {
         Boolean(body.active),
       ],
     );
+    revalidateTag(ACTIVE_SPONSOR_CACHE_TAG, { expire: 0 });
     return NextResponse.json({ sponsor: rows[0] });
   } catch (error) {
     await logError("admin-sponsors-post", error);

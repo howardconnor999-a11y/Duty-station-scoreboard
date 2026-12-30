@@ -46,9 +46,16 @@ const SHUTDOWN_RESTART_MESSAGE_SNIPPETS = [
 
 const SHUTDOWN_RESTART_CODES = new Set(["57P01", "57P02", "57P03"]);
 
+const CONNECT_TIMEOUT_MESSAGE_SNIPPETS = [
+  "Connection terminated due to connection timeout",
+  "timeout exceeded when trying to connect",
+] as const;
+
 export const READ_RETRY_BACKOFF_MS = 100;
 /** Neon cold starts are typically a few hundred ms; wait longer than a dropped socket. */
 export const SHUTDOWN_RETRY_BACKOFF_MS = 500;
+/** A connect that already waited out the pool timeout needs a beat before Neon is ready. */
+export const CONNECT_TIMEOUT_RETRY_BACKOFF_MS = 1_500;
 
 type ErrorLike = {
   message?: unknown;
@@ -104,6 +111,12 @@ export function isShutdownRestartError(error: unknown): boolean {
   });
 }
 
+export function isConnectTimeoutError(error: unknown): boolean {
+  return walkErrorChain(error, (current) =>
+    messageMatches(errorMessage(current), CONNECT_TIMEOUT_MESSAGE_SNIPPETS),
+  );
+}
+
 export function isTransientConnectionError(error: unknown): boolean {
   return walkErrorChain(error, (current) => {
     const code = errorCode(current);
@@ -113,9 +126,9 @@ export function isTransientConnectionError(error: unknown): boolean {
 }
 
 export function retryBackoffMs(error: unknown): number {
-  return isShutdownRestartError(error)
-    ? SHUTDOWN_RETRY_BACKOFF_MS
-    : READ_RETRY_BACKOFF_MS;
+  if (isShutdownRestartError(error)) return SHUTDOWN_RETRY_BACKOFF_MS;
+  if (isConnectTimeoutError(error)) return CONNECT_TIMEOUT_RETRY_BACKOFF_MS;
+  return READ_RETRY_BACKOFF_MS;
 }
 
 export async function withTransientRetry<T>(

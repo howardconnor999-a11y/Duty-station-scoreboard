@@ -1,9 +1,20 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { Pool, type QueryResultRow } from "pg";
 import { STATIONS } from "@/data/stations";
 import { withTransientRetry } from "@/lib/db-retry";
 
 let pool: Pool | null = null;
 let schemaPromise: Promise<void> | null = null;
+
+/** Per warm Fluid instance. Home stats run four reads in parallel, so keep this above 1. */
+export const POOL_MAX = 5;
+/** Short idle timeout so attachDatabasePool can close clients before Vercel suspends the instance. */
+export const POOL_IDLE_TIMEOUT_MS = 5_000;
+/**
+ * Production still hit the previous 10s cap while Neon woke from autosuspend.
+ * 20s covers a slow cold start plus the iad1 → us-west-2 hop.
+ */
+export const POOL_CONNECTION_TIMEOUT_MS = 20_000;
 
 export function hasDatabase(): boolean {
   return Boolean(process.env.DATABASE_URL);
@@ -22,15 +33,18 @@ export function getPool(): Pool | null {
     pool = new Pool({
       connectionString: url,
       ssl: sslForUrl(url),
-      max: 5,
-      idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 10_000,
+      max: POOL_MAX,
+      idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
+      connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10_000,
     });
     pool.on("error", (error) => {
       console.error("[db] idle client error", error);
     });
+    // Fluid suspends freeze idleTimeoutMillis timers. Keep the instance alive
+    // just long enough for the pool to close idle clients before suspension.
+    attachDatabasePool(pool);
   }
   return pool;
 }
