@@ -5,7 +5,7 @@ Phone-first guide to U.S. Army duty stations for military families. Installation
 ## Stack
 
 - Next.js App Router, TypeScript, Tailwind CSS
-- Postgres via `pg` (`DATABASE_URL`)
+- Postgres via `pg` (`DATABASE_URL`, Neon pooled host)
 - Resend for newsletter audience adds and sponsor inquiry mail
 
 ## Local setup
@@ -17,6 +17,8 @@ npm run dev
 ```
 
 The site builds and renders from `src/data/stations.ts` when `DATABASE_URL` is unset. Attach Postgres to enable reviews, analytics, signups, and sponsors. Schema creation and station seeding run automatically through `ensureSchema()`.
+
+Use Neon’s pooled connection string (`-pooler` host) in `DATABASE_URL`. The app keeps one `pg` pool per warm Vercel instance, closes idle clients before Fluid suspends that instance, and caches the active sponsor for the site banner so most page views skip Postgres. Admin sponsor saves invalidate that cache.
 
 Families can leave a 30-second star rating at `/rate` (optional `?station=<slug>`). Quick ratings use the same moderation queue as full reviews.
 

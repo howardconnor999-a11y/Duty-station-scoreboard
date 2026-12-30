@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  CONNECT_TIMEOUT_RETRY_BACKOFF_MS,
+  isConnectTimeoutError,
   isShutdownRestartError,
   isTransientConnectionError,
   READ_RETRY_BACKOFF_MS,
@@ -30,11 +32,26 @@ const TLS_DISCONNECT =
   "Client network socket disconnected before secure TLS connection was established";
 const CONNECTION_DROPPED = "Connection terminated unexpectedly";
 const SERVER_SHUTTING_DOWN = "server shutting down";
+const CONNECT_TIMEOUT = "Connection terminated due to connection timeout";
+const POOL_CONNECT_TIMEOUT = "timeout exceeded when trying to connect";
+const stationsSource = readFileSync(new URL("../src/lib/stations.ts", import.meta.url), "utf8");
+const sponsorLoaderSource = readFileSync(
+  new URL("../src/components/SponsorBarLoader.tsx", import.meta.url),
+  "utf8",
+);
+const adminSponsorsSource = readFileSync(
+  new URL("../src/app/api/admin/sponsors/route.ts", import.meta.url),
+  "utf8",
+);
 
 describe("isTransientConnectionError", () => {
   it("matches the production TLS disconnect and dropped-connection messages", () => {
     assert.equal(isTransientConnectionError(new Error(TLS_DISCONNECT)), true);
     assert.equal(isTransientConnectionError(new Error(CONNECTION_DROPPED)), true);
+    assert.equal(isTransientConnectionError(new Error(CONNECT_TIMEOUT)), true);
+    assert.equal(isTransientConnectionError(new Error(POOL_CONNECT_TIMEOUT)), true);
+    assert.equal(isConnectTimeoutError(new Error(CONNECT_TIMEOUT)), true);
+    assert.equal(isConnectTimeoutError(new Error(POOL_CONNECT_TIMEOUT)), true);
   });
 
   it("matches the production server shutting down message and restart SQLSTATEs", () => {
@@ -162,6 +179,30 @@ describe("withTransientRetry", () => {
     assert.deepEqual(sleeps, [SHUTDOWN_RETRY_BACKOFF_MS]);
     assert.equal(retryBackoffMs(new Error(SERVER_SHUTTING_DOWN)), SHUTDOWN_RETRY_BACKOFF_MS);
     assert.equal(retryBackoffMs(new Error(TLS_DISCONNECT)), READ_RETRY_BACKOFF_MS);
+    assert.equal(retryBackoffMs(new Error(CONNECT_TIMEOUT)), CONNECT_TIMEOUT_RETRY_BACKOFF_MS);
+    assert.equal(retryBackoffMs(new Error(POOL_CONNECT_TIMEOUT)), CONNECT_TIMEOUT_RETRY_BACKOFF_MS);
+  });
+
+  it("retries a Neon connect timeout once after the cold-start backoff", async () => {
+    let attempts = 0;
+    const sleeps: number[] = [];
+
+    const result = await withTransientRetry(
+      async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error(CONNECT_TIMEOUT);
+        return [{ slug: "acme" }];
+      },
+      {
+        sleep: async (ms) => {
+          sleeps.push(ms);
+        },
+      },
+    );
+
+    assert.deepEqual(result, [{ slug: "acme" }]);
+    assert.equal(attempts, 2);
+    assert.deepEqual(sleeps, [CONNECT_TIMEOUT_RETRY_BACKOFF_MS]);
   });
 
   it("does not retry a successful read", async () => {
@@ -269,5 +310,22 @@ describe("withTransientRetry", () => {
       answersRoute.source,
       /await getPool\(\)\?\.query\(\s*`INSERT INTO station_answers/,
     );
+  });
+
+  it("keeps a module-level Fluid pool and waits longer for Neon cold starts", () => {
+    assert.match(dbSource, /attachDatabasePool\(pool\)/);
+    assert.match(dbSource, /POOL_CONNECTION_TIMEOUT_MS = 20_000/);
+    assert.match(dbSource, /POOL_IDLE_TIMEOUT_MS = 5_000/);
+    assert.match(dbSource, /let pool: Pool \| null = null/);
+  });
+
+  it("caches the sponsor banner remotely and fails soft without caching errors", () => {
+    assert.match(stationsSource, /"use cache: remote"/);
+    assert.match(stationsSource, /cacheTag\(ACTIVE_SPONSOR_CACHE_TAG\)/);
+    assert.match(stationsSource, /cacheLife\(\{ stale: 60, revalidate: 120, expire: 300 \}\)/);
+    assert.match(stationsSource, /throw error/);
+    assert.match(sponsorLoaderSource, /catch \(error\)/);
+    assert.match(sponsorLoaderSource, /let sponsor: ActiveSponsor \| null = null/);
+    assert.match(adminSponsorsSource, /revalidateTag\(ACTIVE_SPONSOR_CACHE_TAG, \{ expire: 0 \}\)/);
   });
 });

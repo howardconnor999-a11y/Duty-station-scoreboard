@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { STATIONS, type StationSeed } from "@/data/stations";
 import {
   RATING_KEYS,
@@ -9,8 +10,10 @@ import {
   type ScoreSubmissionType,
   type StationRecord,
 } from "@/lib/types";
-import { hasDatabase, logError, query, queryRead, withDb } from "@/lib/db";
+import { ensureSchema, hasDatabase, logError, query, queryRead, withDb } from "@/lib/db";
 import { humanPageviewCountSql } from "@/lib/pageview-filter";
+
+export const ACTIVE_SPONSOR_CACHE_TAG = "active-sponsor";
 
 const EMPTY_AVERAGES: RatingAverages = {
   schools: null,
@@ -369,8 +372,16 @@ export async function recomputeStationAggregates(slug: string): Promise<void> {
   );
 }
 
-export async function getActiveSponsor(): Promise<ActiveSponsor | null> {
-  return withDb("getActiveSponsor", null, async () => {
+async function readActiveSponsor(): Promise<ActiveSponsor | null> {
+  // Shared across Vercel instances so the layout banner does not open Postgres
+  // on every page view. Failures throw and are not stored in this cache.
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: 120, expire: 300 });
+  cacheTag(ACTIVE_SPONSOR_CACHE_TAG);
+
+  if (!hasDatabase()) return null;
+  try {
+    await ensureSchema();
     const rows = await queryRead<{
       slug: string;
       name: string;
@@ -391,7 +402,19 @@ export async function getActiveSponsor(): Promise<ActiveSponsor | null> {
       tagline: row.tagline,
       targetUrl: row.target_url,
     };
-  });
+  } catch (error) {
+    // Log the original driver error here. Cached throws are rewritten in production.
+    await logError("getActiveSponsor", error);
+    throw error;
+  }
+}
+
+export async function getActiveSponsor(): Promise<ActiveSponsor | null> {
+  try {
+    return await readActiveSponsor();
+  } catch {
+    return null;
+  }
 }
 
 export async function getPublicStats(): Promise<{
